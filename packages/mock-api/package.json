@@ -1,0 +1,17 @@
+{
+  "name": "mock-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./browser": "./browser.ts",
+    "./msw": "./msw.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "msw": "^2.11.6"
+  }
+}

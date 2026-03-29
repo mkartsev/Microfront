@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --app-shell-max-width: 72rem;
+  --app-shell-gap: 1rem;
+  --app-shell-radius: 0.75rem;
+}
+
+@theme {
+  --color-app-primary: rgb(var(--v-theme-primary));
+  --color-app-secondary: rgb(var(--v-theme-secondary));
+  --color-app-surface: rgb(var(--v-theme-surface));
+  --color-app-background: rgb(var(--v-theme-background));
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: rgb(var(--v-theme-background));
+  color: rgb(var(--v-theme-on-background));
+}

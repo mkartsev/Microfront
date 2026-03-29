@@ -1,0 +1,10 @@
+{
+  "apps": [
+    {
+      "id": "remote",
+      "name": "Remote",
+      "path": "/remote",
+      "port": 3001
+    }
+  ]
+}

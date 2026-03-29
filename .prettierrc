@@ -1,0 +1,15 @@
+{
+  "singleQuote": true,
+  "semi": false,
+  "trailingComma": "none",
+  "overrides": [
+    {
+      "files": ["*.css", "*.scss", "*.sass", "*.less"],
+      "options": {
+        "singleQuote": false,
+        "semi": true,
+        "trailingComma": "all"
+      }
+    }
+  ]
+}
