@@ -103,4 +103,5 @@ for (const appId of appsToRun) {
   run(`${appId}:dev`, ['workspace', appId, 'dev'])
 }
 
+run('server:dev', ['workspace', 'server', 'dev'])
 run('host:dev', ['workspace', 'host', 'dev'])

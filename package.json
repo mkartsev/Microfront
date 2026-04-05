@@ -14,9 +14,9 @@
   },
   "scripts": {
     "dev": "node ./scripts/run-manifest-dev.mjs",
-    "build": "turbo run build",
+    "build": "turbo run build --filter=host --filter=remote",
     "build:dev": "turbo run build:dev",
-    "build:stage": "turbo run build:stage",
+    "build:stage": "turbo run build:stage --filter=host --filter=remote",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,vue,js,jsx,json,md,css,scss,sass,less}\""
   },
@@ -39,7 +39,7 @@
     "npm-run-all2": "^8.0.0",
     "prettier": "^3.2.5",
     "turbo": "^2.8.12",
-    "typescript": "^5.9.0",
+    "typescript": "^6.0.2",
     "typescript-eslint": "^8.56.1",
     "vite": "^8.0.2",
     "vue-eslint-parser": "^10.0.0",

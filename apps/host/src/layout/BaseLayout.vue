@@ -1,31 +1,25 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import type { ResolvedAppConfig } from 'core/types'
+import { currentRemote, remotes } from 'core/remotes'
 import UserMenu from '@/components/UserMenu.vue'
 import { useAuthStore } from '@/stores/auth.store'
-import { useShellStore } from '@/stores/shell.store'
-
-const props = defineProps<{
-  apps: ResolvedAppConfig[]
-  currentApp: ResolvedAppConfig | null
-}>()
 
 const auth = useAuthStore()
-const shell = useShellStore()
 const open = shallowRef(false)
 
-const currentAppName = computed(() => props.currentApp?.name ?? 'КУС')
-const shellMessage = computed(() => shell.message || 'Подключаем приложение...')
+// TODO: фильтровать remotes по доступным системам из данных юзера
+
+const currentRemoteName = computed(() => currentRemote.value?.name ?? 'КУС')
 
 const navItems = computed(() =>
-  props.apps.map((app) => ({
+  remotes.map((app) => ({
     title: app.name,
     value: app.path,
     props: {
       to: app.path,
       link: true,
       color: 'primary',
-      active: props.currentApp?.path === app.path
+      active: currentRemote.value?.path === app.path
     }
   }))
 )
@@ -35,7 +29,7 @@ const navItems = computed(() =>
   <v-app>
     <v-app-bar
       v-if="auth.isAuthenticated"
-      class="px-4 border-b"
+      class="px-2 border-b"
       color="surface"
       elevation="0"
     >
@@ -43,19 +37,15 @@ const navItems = computed(() =>
         <v-app-bar-nav-icon @click="open = !open" />
       </template>
 
-      <v-img
-        class="mx-2"
-        max-width="40"
-        src="https://cdn.vuetifyjs.com/docs/images/logos/v.svg"
-      />
+      <div class="brand-mark">H</div>
 
-      {{ currentAppName }}
+      {{ currentRemoteName }}
 
       <v-spacer />
       <div class="d-flex align-center ga-2">
         <v-btn to="/" variant="text" size="small">Host</v-btn>
         <v-btn to="/remote" variant="text" size="small">Remote</v-btn>
-        <v-btn to="/remote/example" variant="text" size="small">Example</v-btn>
+        <v-btn to="/remote/articles" variant="text" size="small">Articles</v-btn>
       </div>
       <v-spacer />
 
@@ -75,77 +65,21 @@ const navItems = computed(() =>
     </v-navigation-drawer>
 
     <slot />
-
-    <transition name="shell-loader-fade">
-      <div
-        v-if="shell.loading"
-        class="shell-loader"
-        role="status"
-        aria-live="polite"
-      >
-        <div class="shell-loader__panel">
-          <v-progress-circular
-            color="primary"
-            size="56"
-            width="4"
-            indeterminate
-          />
-          <div class="shell-loader__title">{{ shellMessage }}</div>
-          <div class="shell-loader__subtitle">
-            Собираем интерфейс и синхронизируем маршруты
-          </div>
-        </div>
-      </div>
-    </transition>
   </v-app>
 </template>
 
 <style scoped>
-.shell-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 2500;
-  display: flex;
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  backdrop-filter: blur(3px);
-}
-
-.shell-loader__panel {
-  min-width: 320px;
-  max-width: 520px;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 28px 32px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 16px 56px rgba(1, 12, 34, 0.28);
-  text-align: center;
-}
-
-.shell-loader__title {
-  font-size: 1.02rem;
-  line-height: 1.35;
-  font-weight: 600;
-  color: #0d2740;
-}
-
-.shell-loader__subtitle {
-  font-size: 0.87rem;
-  line-height: 1.35;
-  color: #36556e;
-}
-
-.shell-loader-fade-enter-active,
-.shell-loader-fade-leave-active {
-  transition: opacity 0.22s ease;
-}
-
-.shell-loader-fade-enter-from,
-.shell-loader-fade-leave-to {
-  opacity: 0;
+  margin-inline: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
 </style>

@@ -9,7 +9,7 @@
     ".": "./index.ts",
     "./api": "./api/index.ts",
     "./auth": "./auth/index.ts",
-    "./manifest": "./manifest/index.ts",
+    "./remotes": "./remotes/index.ts",
     "./navigation": "./navigation/index.ts",
     "./plugins/federation-vue": "./plugins/federation-vue.ts",
     "./package.json": "./package.json",

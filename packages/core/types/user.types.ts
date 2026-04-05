@@ -9,10 +9,10 @@ export interface User {
   id: string
   email: string
   name: string
-  short_name?: string
   bitrix_id?: string
   ldap?: string
+  short_name?: string
   photo?: string
-  roles?: readonly UserRole[]
   publisher?: string
+  roles?: readonly UserRole[]
 }

@@ -1,7 +1,7 @@
 export { api } from './api'
 export * from './auth'
+export * from './remotes'
 export {
-  installRemoteNavBridge,
   normalizePath,
   normalizeBasePath,
   normalizeSubpath,
@@ -13,7 +13,6 @@ export type {
   AuthSession,
   AuthState,
   AuthStatus,
-  ResolvedAppConfig,
   User,
   UserRole
 } from './types'

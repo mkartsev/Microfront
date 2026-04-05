@@ -7,12 +7,6 @@ import { ru } from 'vuetify/locale'
 import { aliases as tablerIconifyAliases } from 'vuetify/iconsets/tabler'
 import type { IconAliases, IconProps, IconSet } from 'vuetify/framework'
 import { VDateInput } from 'vuetify/labs/VDateInput'
-import colors from 'vuetify/util/colors'
-
-const SHARED_PALETTE = {
-  primary: colors.blue.base,
-  secondary: colors.purple.lighten2
-}
 
 const tablerAliases = Object.fromEntries(
   Object.entries(tablerIconifyAliases).map(([key, value]) => [
@@ -36,24 +30,49 @@ const tablerWebfont: IconSet = {
   }) as IconSet['component']
 }
 
-export function createAppVuetify() {
+export function createAppVuetify(options?: { defaultTheme?: string, defaultAppearance?: string }) {
   return createVuetify({
     theme: {
-      defaultTheme: 'light',
+      defaultTheme: options?.defaultTheme ?? 'light',
+      defaultAppearance: options?.defaultAppearance ?? 'eksmo',
       themes: {
         light: {
           dark: false,
           colors: {
-            primary: SHARED_PALETTE.primary,
-            secondary: SHARED_PALETTE.secondary
+            primary: '#1867C0',
+            secondary: '#00838F',
+            error: '#B00020',
+            info: '#1565C0',
+            success: '#2E7D32',
+            warning: '#F57C00',
+            background: '#F5F7FA',
+            surface: '#FFFFFF',
+            'surface-bright': '#FFFFFF',
+            'surface-light': '#ECEFF1',
+            'surface-variant': '#E3E8EF',
+            'on-surface-variant': '#37474F',
+            'primary-darken-1': '#155FA0',
+            'secondary-darken-1': '#006064'
           }
         },
         dark: {
           dark: true,
           colors: {
-            primary: SHARED_PALETTE.primary,
-            secondary: SHARED_PALETTE.secondary
-          }
+            primary: '#64B5F6',
+            secondary: '#4DD0E1',
+            error: '#EF5350',
+            info: '#42A5F5',
+            success: '#81C784',
+            warning: '#FFB74D',
+            background: '#121212',
+            surface: '#1E1E1E',
+            'surface-bright': '#2D2D2D',
+            'surface-light': '#252525',
+            'surface-variant': '#49454F',
+            'on-surface-variant': '#E7E0EC',
+            'primary-darken-1': '#42A5F5',
+            'secondary-darken-1': '#26C6DA'
+           }
         }
       }
     },
@@ -61,8 +80,8 @@ export function createAppVuetify() {
     defaults: {
       global: {},
       VCheckbox: {
-        color: "primary",
-        density: "compact",
+        color: 'primary',
+        density: 'compact'
       },
       VDataTable: {
         itemsPerPageOptions: [10, 20, 50, -1]
@@ -71,14 +90,14 @@ export function createAppVuetify() {
         itemsPerPageOptions: [10, 20, 50, -1]
       },
       VTextField: {
-        color: "primary",
-        density: "compact",
-        variant: "outlined"
+        color: 'primary',
+        density: 'compact',
+        variant: 'outlined'
       },
       VTextArea: {
-        color: "primary",
-        density: "compact",
-        variant: "outlined"
+        color: 'primary',
+        density: 'compact',
+        variant: 'outlined'
       },
       VTooltip: {
         location: 'top'

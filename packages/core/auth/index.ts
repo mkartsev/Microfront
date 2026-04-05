@@ -29,39 +29,73 @@ const {
   accessToken: accessTokenRef
 } = getAuthRefs()
 
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env
+const explicitBaseUrl = viteEnv?.VITE_AUTH_BASE_URL
+const defaultBaseUrl = viteEnv?.DEV ? 'http://localhost:4000' : ''
+const authBaseUrl = (explicitBaseUrl ?? defaultBaseUrl).replace(/\/+$/, '')
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function mapPortalUser(value: unknown): User | null {
-  if (!isRecord(value)) return null
-  if (typeof value.name !== 'string') return null
+function toApiUrl(path: string): string {
+  return authBaseUrl ? `${authBaseUrl}${path}` : path
+}
 
-  const bitrixId = typeof value.bitrix_id === 'string' ? value.bitrix_id : ''
-  const roleItems = Array.isArray(value.roles)
-    ? (value.roles.filter((role) => isRecord(role)) as Array<
-        Record<string, unknown>
-      >)
-    : []
+async function readErrorMessage(res: Response): Promise<string> {
+  try {
+    const data: unknown = await res.json()
+    if (isRecord(data) && typeof data.message === 'string' && data.message.length > 0) {
+      return data.message
+    }
+  } catch {
+    /* ignore */
+  }
+  return res.statusText || `HTTP ${res.status}`
+}
+
+function mapUser(value: unknown): User | null {
+  if (!isRecord(value)) return null
+  if (typeof value.id !== 'string') return null
+  if (typeof value.name !== 'string') return null
+  if (typeof value.email !== 'string') return null
 
   return {
-    id: bitrixId || '0',
-    email: '',
+    id: value.id,
+    email: value.email,
     name: value.name,
-    short_name:
-      typeof value.short_name === 'string' ? value.short_name : undefined,
-    bitrix_id: bitrixId || undefined,
+    bitrix_id: typeof value.bitrix_id === 'string' ? value.bitrix_id : undefined,
     ldap: typeof value.ldap === 'string' ? value.ldap : undefined,
+    short_name: typeof value.short_name === 'string' ? value.short_name : undefined,
     photo: typeof value.photo === 'string' ? value.photo : undefined,
-    publisher:
-      typeof value.publisher === 'string' ? value.publisher : undefined,
-    roles: roleItems.map((role) => ({
-      _id: typeof role._id === 'string' ? role._id : '',
-      system_name: typeof role.system_name === 'string' ? role.system_name : '',
-      role_name: typeof role.role_name === 'string' ? role.role_name : '',
-      role_title: typeof role.role_title === 'string' ? role.role_title : ''
-    }))
+    publisher: typeof value.publisher === 'string' ? value.publisher : undefined,
+    roles: Array.isArray(value.roles)
+      ? value.roles
+          .filter((role): role is Record<string, unknown> => isRecord(role))
+          .map((role) => ({
+            _id: typeof role._id === 'string' ? role._id : '',
+            system_name:
+              typeof role.system_name === 'string' ? role.system_name : '',
+            role_name: typeof role.role_name === 'string' ? role.role_name : '',
+            role_title:
+              typeof role.role_title === 'string' ? role.role_title : ''
+          }))
+      : []
   }
+}
+
+async function fetchJwtToken(): Promise<string | null> {
+  const tokenRes = await fetch(toApiUrl('/api/auth/refresh'), {
+    method: 'GET',
+    credentials: 'include'
+  })
+  if (!tokenRes.ok) return null
+
+  const data = (await tokenRes.json()) as unknown
+  if (!isRecord(data) || typeof data.token !== 'string' || data.token.length === 0) {
+    return null
+  }
+  return data.token
 }
 
 export function getAccessToken(): string | null {
@@ -89,79 +123,26 @@ export function getAuthStatus(): AuthStatus {
 }
 
 export async function fetchCurrentUser(): Promise<User | null> {
-  const token = accessTokenRef.value
-  const authHeaders =
-    token !== null && token.length > 0
-      ? { Authorization: `Bearer ${token}` }
-      : undefined
-
-  const portalRes = await fetch('/user-data', {
-    credentials: 'include',
-    headers: authHeaders
-  })
-  if (portalRes.ok) {
-    const portalData = (await portalRes.json()) as unknown
-    const portalUser = mapPortalUser(portalData)
-    if (portalUser) return portalUser
-  }
-
-  const res = await fetch('/api/auth/me', {
-    credentials: 'include',
-    headers: authHeaders
+  const res = await fetch(toApiUrl('/api/me'), {
+    credentials: 'include'
   })
   if (!res.ok) return null
-  return (await res.json()) as User
-}
 
-export async function syncCurrentUser(): Promise<User | null> {
-  const currentUser = await fetchCurrentUser()
-  userRef.value = currentUser
-  return currentUser
+  const data = (await res.json()) as unknown
+  if (!isRecord(data) || !('user' in data)) return null
+  return mapUser(data.user)
 }
 
 export async function refreshSession(): Promise<boolean> {
   try {
-    const res = await fetch('/api/auth/refresh', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include'
-    })
-
-    if (!res.ok) {
+    const currentUser = await fetchCurrentUser()
+    if (!currentUser) {
       clearAuthSession()
       return false
     }
 
-    const data = (await res.json()) as unknown
-    if (!isRecord(data)) {
-      clearAuthSession()
-      return false
-    }
-
-    if (
-      'accessToken' in data &&
-      data.accessToken !== null &&
-      typeof data.accessToken !== 'string'
-    ) {
-      clearAuthSession()
-      return false
-    }
-    accessTokenRef.value =
-      typeof data.accessToken === 'string' && data.accessToken.length > 0
-        ? data.accessToken
-        : null
-
-    if ('user' in data) {
-      if (data.user === null) {
-        userRef.value = null
-      } else if (isRecord(data.user)) {
-        userRef.value = data.user as unknown as User
-      } else {
-        clearAuthSession()
-        return false
-      }
-    }
-
+    userRef.value = currentUser
+    accessTokenRef.value = await fetchJwtToken()
     isAuthenticatedRef.value = true
     return true
   } catch {
@@ -174,43 +155,20 @@ export function useAuth() {
   const sessionStore = useCoreAuthSession()
 
   async function login(credentials: { email: string; password: string }) {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(toApiUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(credentials),
-      credentials: 'include'
+      credentials: 'include',
+      body: JSON.stringify(credentials)
     })
 
-    const data = (await res.json()) as unknown
     if (!res.ok) {
-      const message =
-        isRecord(data) && typeof data.error === 'string'
-          ? data.error
-          : isRecord(data) && typeof data.message === 'string'
-            ? data.message
-            : 'Login failed'
-      throw new Error(message)
-    }
-    if (!isRecord(data)) throw new Error('Invalid response')
-
-    if (typeof data.accessToken === 'string') {
-      accessTokenRef.value = data.accessToken
-    } else {
-      accessTokenRef.value = null
+      throw new Error(await readErrorMessage(res))
     }
 
-    isAuthenticatedRef.value = true
-
-    if (data.user === null) {
-      userRef.value = null
-    } else if (isRecord(data.user)) {
-      userRef.value = data.user as unknown as User
-    }
-
-    try {
-      await syncCurrentUser()
-    } catch {
-      /* keep login user from body if profile fetch fails */
+    const refreshed = await refreshSession()
+    if (!refreshed) {
+      throw new Error('Login succeeded but session is unavailable')
     }
   }
 
@@ -220,7 +178,7 @@ export function useAuth() {
 
   async function logout() {
     try {
-      await fetch('/api/auth/logout', {
+      await fetch(toApiUrl('/api/auth/logout'), {
         method: 'POST',
         credentials: 'include'
       })

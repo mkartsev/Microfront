@@ -1,4 +1,4 @@
-import { createApp, watch, type App as VueApp } from 'vue'
+import { createApp, nextTick, watch, type App as VueApp } from 'vue'
 import type { Router } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { createPinia, disposePinia, type Pinia } from 'pinia'
@@ -9,46 +9,48 @@ import { createRemoteRouter } from '@/router'
 
 import App from '@/App.vue'
 
-/*
- * Встроенный MF: один `window.history` у хоста; ремоут держит полноценный Vue Router (memory + те же routes),
- * чтобы без изменений работали RouterLink, Vuetify `v-* :to`, guards, useRoute().
- * Исходящая навигация проксируется в хост (`hostNavigate`); входящая — `subpath` → applyHostSubpath (rawReplace).
- */
-
 export type RemoteMountProps = {
-  appBase: string
-  subpath: string
+  remoteBase: string
+  remoteSubpath: string
   hostNavigate?: (payload: { path: string; replace?: boolean }) => void | Promise<void>
 }
 
 let app: VueApp<Element> | null = null
 let router: Router | null = null
 let pinia: Pinia | null = null
+let vuetifyPlugin: ReturnType<typeof createAppVuetify> | null = null
+let mountContainer: HTMLElement | null = null
 let stopAuthWatch: (() => void) | null = null
-let remoteMswHandlersRegistered = false
+let applyHostRemoteSubpath: (remoteSubpath: string) => Promise<void> = async () => {}
 
-/**
- * Единственная точка применения `subpath` с хоста к внутреннему роутеру ремоута (память / history).
- * Вызывается из `mount` (первый раз) и из `update` при смене URL на хосте.
- */
-let applyHostSubpath: (subpath: string) => Promise<void> = async () => {}
+function themeFromHostContainer(el: HTMLElement): string {
+  const raw = el.getAttribute('data-theme') ?? el.dataset.theme ?? ''
+  return raw || 'light'
+}
+
+function syncThemeFromContainer(): void {
+  if (!vuetifyPlugin || !mountContainer) return
+  vuetifyPlugin.theme.change(themeFromHostContainer(mountContainer))
+}
 
 export async function mount(container: HTMLElement, props: RemoteMountProps) {
   unmount()
 
-  const base = normalizeBasePath(props.appBase)
+  mountContainer = container
+
+  const base = normalizeBasePath(props.remoteBase)
   const embedded = Boolean(props.hostNavigate)
 
-  router = createRemoteRouter(props.appBase, embedded)
+  router = createRemoteRouter(props.remoteBase, embedded)
   pinia = createPinia()
 
   const rawPush = router.push.bind(router)
   const rawReplace = router.replace.bind(router)
   let syncingFromHost = false
 
-  applyHostSubpath = async (subpath: string) => {
+  applyHostRemoteSubpath = async (remoteSubpath: string) => {
     if (!router) return
-    const target = normalizeSubpath(subpath)
+    const target = normalizeSubpath(remoteSubpath)
     if (router.currentRoute.value.path === target) return
     syncingFromHost = true
     try {
@@ -60,16 +62,15 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
 
   if (embedded && props.hostNavigate) {
     const hostNavigate = props.hostNavigate
-    // Сначала меняем URL на хосте, затем сразу rawReplace во внутреннем роутере — иначе
-    // currentRoute и активные ссылки в ремоуте ждут лишь update() с пропом с хоста.
     router.push = (to: RouteLocationRaw) => {
       if (syncingFromHost) return rawPush(to)
       const r = router!.resolve(to)
       return (async () => {
         await hostNavigate({ path: r.path, replace: false })
+        if (!router) return
         syncingFromHost = true
         try {
-          if (router!.currentRoute.value.path !== r.path) {
+          if (router.currentRoute.value.path !== r.path) {
             await rawReplace(r.path)
           }
         } finally {
@@ -82,9 +83,10 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
       const r = router!.resolve(to)
       return (async () => {
         await hostNavigate({ path: r.path, replace: true })
+        if (!router) return
         syncingFromHost = true
         try {
-          if (router!.currentRoute.value.path !== r.path) {
+          if (router.currentRoute.value.path !== r.path) {
             await rawReplace(r.path)
           }
         } finally {
@@ -96,6 +98,8 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
 
   const instance = createApp(App)
 
+  // magic
+  // не удалять, иначе сторы в devtools не обновляются реактивно
   if (import.meta.env.DEV) {
     pinia.use(({ store }) => {
       const pushStateToDevtools = () => {
@@ -137,24 +141,18 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
   }
 
   instance.use(pinia)
-  instance.use(createAppVuetify())
+  vuetifyPlugin = createAppVuetify({
+    defaultTheme: themeFromHostContainer(container)
+  })
+  instance.use(vuetifyPlugin)
   instance.use(router)
   instance.mount(container)
   app = instance
 
+  await nextTick()
+  syncThemeFromContainer()
+
   await router.isReady()
-
-  if (import.meta.env.DEV) {
-    void import('@/mocks/handlers').then(({ remoteHandlers }) => {
-      if (app !== instance) return
-
-      void import('mock-api').then(async ({ ensureMockWorkerStarted, registerMockHandlers }) => {
-        await ensureMockWorkerStarted()
-        registerMockHandlers('remote', remoteHandlers)
-        remoteMswHandlersRegistered = true
-      })
-    })
-  }
 
   const coreSession = useCoreAuthSession()
   stopAuthWatch = watch(
@@ -164,11 +162,12 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
       const currentRoute = router.currentRoute.value
       const requiresAuth = Boolean(currentRoute.meta?.requiresAuth)
       if (!requiresAuth || authenticated) return
+      if (embedded) return
       void router.replace('/')
     }
   )
 
-  await applyHostSubpath(props.subpath)
+  await applyHostRemoteSubpath(props.remoteSubpath)
 
   if (!embedded && base !== '/' && typeof window !== 'undefined') {
     const currentPath = window.location.pathname
@@ -179,18 +178,14 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
 }
 
 export function update(props: RemoteMountProps) {
-  void applyHostSubpath(props.subpath)
+  syncThemeFromContainer()
+  void applyHostRemoteSubpath(props.remoteSubpath)
 }
 
 export function unmount() {
-  if (import.meta.env.DEV && remoteMswHandlersRegistered) {
-    void import('mock-api').then(({ unregisterMockHandlers }) => {
-      unregisterMockHandlers('remote')
-    })
-    remoteMswHandlersRegistered = false
-  }
-
-  applyHostSubpath = async () => {}
+  applyHostRemoteSubpath = async () => {}
+  mountContainer = null
+  vuetifyPlugin = null
 
   if (app) {
     app.unmount()

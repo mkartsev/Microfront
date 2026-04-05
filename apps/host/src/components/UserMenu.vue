@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
-import { useUiStore } from '../stores/ui.store'
-import { useAuthStore } from '../stores/auth.store'
+import { useUiStore } from '@/stores/ui.store'
+import { useAuthStore } from '@/stores/auth.store'
 
 const ui = useUiStore()
 const theme = useTheme()
@@ -21,7 +21,7 @@ function toggleAppearance() {
 
 async function handleLogout() {
   await auth.logout()
-  await router.replace({ name: 'home' })
+  await router.replace({ name: 'login' })
 }
 </script>
 
@@ -46,6 +46,8 @@ async function handleLogout() {
     <v-list min-width="260" density="compact" slim nav>
       <v-list-item
         :title="auth.user?.name ?? 'Гость'"
+        :subtitle="auth.user?.email"
+        two-line
         link
         prepend-icon="user"
       />

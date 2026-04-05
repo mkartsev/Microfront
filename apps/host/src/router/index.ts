@@ -1,69 +1,63 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { type AppConfig } from 'core/types'
 import { getAuthStatus } from 'core/auth'
-import { getRemoteByPath } from 'core/navigation'
-import { REMOTES } from 'virtual:mf-remotes'
+import { remotes } from 'core/remotes'
 import Home from '@/pages/Home.vue'
-import { useShellStore } from '@/stores/shell.store'
+import Login from '@/pages/Login.vue'
 
-// TODO массив ремоутов получать не из виртуального модуля а из композабла useCurrentApp
-// Он будет отдавать список всех ремоутов с учетом доступа юзера и активный текущий
-const remoteRoutes = REMOTES.map((remote) => ({
-  path: `${remote.path}/:pathMatch(.*)*`,
-  name: `remote-${remote.id}`,
-  component: Home,
-  meta: {
-    requiresAuth: true,
-    remoteId: remote.id
-  }
-}))
+function normalizeRedirect(value: unknown) {
+  if (typeof value !== 'string' || value.length === 0) return '/'
+  return value.startsWith('/') ? value : '/'
+}
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: Home
-    },
-    ...remoteRoutes
-  ]
-})
+// TODO надо фильтровать remotes по доступным системам из данных юзера
+export function createHostRouter() {
+  const remoteRoutes = remotes.map((remote: AppConfig) => ({
+    path: `${remote.path}/:pathMatch(.*)*`,
+    name: `remote-${remote.id}`,
+    component: Home,
+    meta: {
+      requiresAuth: true,
+      remoteId: remote.id
+    }
+  }))
 
-router.beforeEach((to, from) => {
-  const shell = useShellStore()
-  const toRemote = getRemoteByPath(to.path, REMOTES)
-  const fromRemote = getRemoteByPath(from.path, REMOTES)
-  const enteringNewRemote = Boolean(
-    toRemote && (!fromRemote || fromRemote.id !== toRemote.id)
-  )
+  const router = createRouter({
+    history: createWebHistory(import.meta.env.BASE_URL),
+    routes: [
+      {
+        path: '/',
+        name: 'home',
+        component: Home,
+        meta: {
+          requiresAuth: true
+        }
+      },
+      {
+        path: '/login',
+        name: 'login',
+        component: Login
+      },
+      ...remoteRoutes
+    ]
+  })
 
-  if (enteringNewRemote && toRemote) {
-    shell.start(`Загружаем ${toRemote.name}...`)
-  }
+  router.beforeEach((to) => {
+    const auth = getAuthStatus()
 
-  if (!to.meta.requiresAuth) return true
+    if (to.name === 'login' && auth.isAuthenticated) {
+      return normalizeRedirect(to.query.redirect)
+    }
 
-  const auth = getAuthStatus()
-  if (auth.isAuthenticated) return true
-  shell.reset()
+    if (!to.meta.requiresAuth) return true
 
-  return {
-    name: 'home',
-    query: { redirect: to.fullPath }
-  }
-})
+    if (auth.isAuthenticated) return true
 
-router.afterEach((to) => {
-  const shell = useShellStore()
-  const toRemote = getRemoteByPath(to.path, REMOTES)
-  if (!toRemote) {
-    void shell.stop()
-  }
-})
+    return {
+      name: 'login',
+      query: { redirect: to.fullPath }
+    }
+  })
 
-router.onError(() => {
-  const shell = useShellStore()
-  shell.reset()
-})
-
-export default router
+  return router
+}

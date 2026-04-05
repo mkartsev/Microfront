@@ -1,8 +1,11 @@
 /// <reference types="vite/client" />
 
-declare module 'virtual:mf-remotes' {
-  import type { ResolvedAppConfig } from 'core/types'
+import 'vue-router'
 
-  export const REMOTES: ResolvedAppConfig[]
-  export function loadRemoteEntry(appId: string): Promise<unknown>
+declare module 'remote/entry'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+  }
 }

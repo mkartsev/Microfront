@@ -54,6 +54,3 @@ yarn-error.log*
 
 # hub generated
 packages/hub/src/remotes/loaders.generated.ts
-
-# Standalone dev only (generated on-demand)
-apps/*/public/mockServiceWorker.js

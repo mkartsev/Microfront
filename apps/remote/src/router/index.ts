@@ -1,8 +1,11 @@
 import { createRouter, createWebHistory, createMemoryHistory } from 'vue-router'
-import Home from '../pages/Home.vue'
-import Example from '../pages/Example.vue'
 import { normalizeBasePath } from 'core/navigation'
 import { getAuthStatus } from 'core/auth'
+
+import Home from '@/pages/Home.vue'
+import Articles from '@/pages/Articles.vue'
+import ArticlesList from '@/components/ArticlesList.vue'
+import Article from '@/pages/Article.vue'
 
 /**
  * Маршруты ремоута — всегда **локальные** (`/`, `/example`), без префикса приложения в path.
@@ -23,10 +26,13 @@ export function createRemoteRouter(base: string, embedded: boolean) {
     routes: [
       { path: '/', name: 'remote-home', component: Home },
       {
-        path: '/example',
-        name: 'remote-example',
-        component: Example,
-        meta: { requiresAuth: true }
+        path: '/articles',
+        component: Articles,
+        meta: { requiresAuth: true },
+        children: [
+          { path: '', name: 'remote-articles', component: ArticlesList },
+          { path: ':id', name: 'remote-article', component: Article }
+        ]
       },
       { path: '/:pathMatch(.*)*', redirect: { name: 'remote-home' } }
     ]

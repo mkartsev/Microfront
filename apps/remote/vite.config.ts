@@ -4,13 +4,14 @@ import { defineConfig } from 'vite'
 import vuetify from 'vite-plugin-vuetify'
 import { federation } from '@module-federation/vite'
 import { federationVuePlugin } from 'core/plugins/federation-vue'
-import { readAppsManifest } from 'core/manifest'
+import { currentRemote, remotes } from 'core/remotes'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const manifestPath = path.resolve(here, '../../apps.manifest.json')
-const apps = readAppsManifest(manifestPath)
+const vuetifySettingsPath = fileURLToPath(
+  new URL('../../packages/ui/plugins/settings.scss', import.meta.url)
+)
 const appFolderName = path.basename(path.resolve(here))
-const app = apps.find((entry) => entry.id === appFolderName)
+const app = currentRemote.value ?? remotes.find((entry) => entry.id === appFolderName)
 
 if (!app) {
   throw new Error(`Приложение с id "${appFolderName}" не найдено в apps.manifest.json`)
@@ -24,7 +25,12 @@ export default defineConfig({
   },
   plugins: [
     federationVuePlugin(`mf-remote-${app.id}`),
-    vuetify({ autoImport: true }),
+    vuetify({
+      autoImport: true,
+      styles: {
+        configFile: vuetifySettingsPath
+      }
+    }),
     federation({
       name: app.id,
       hostInitInjectLocation: 'entry',

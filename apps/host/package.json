@@ -16,7 +16,6 @@
     "@module-federation/runtime": "^2.0.1",
     "@vueuse/core": "^14.2.1",
     "core": "workspace:*",
-    "mock-api": "workspace:*",
     "pinia": "^3.0.4",
     "tailwindcss": "^4.2.2",
     "ui": "workspace:*",

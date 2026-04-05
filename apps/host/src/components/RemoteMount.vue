@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import {
-  nextTick,
+  computed,
   onBeforeUnmount,
   onMounted,
   ref,
   shallowRef,
   watch
 } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
+import { useTheme } from 'vuetify'
+import { loadRemote } from '@module-federation/runtime'
 import { normalizeSubpath } from 'core/navigation'
-import { loadRemoteEntry } from 'virtual:mf-remotes'
-import { useShellStore } from '@/stores/shell.store'
+import { useUiStore } from '@/stores/ui.store'
 
 type RemoteEntryModule = {
   mount: (
@@ -22,8 +24,8 @@ type RemoteEntryModule = {
 }
 
 type RemoteMountPayload = {
-  appBase: string
-  subpath: string
+  remoteBase: string
+  remoteSubpath: string
   hostNavigate?: (payload: {
     path: string
     replace?: boolean
@@ -31,69 +33,54 @@ type RemoteMountPayload = {
 }
 
 const props = defineProps<{
-  appId: string
-  appEntry: string
-  appBase: string
-  subpath: string
+  remoteId: string
+  remoteBase: string
+  remoteSubpath: string
 }>()
 
-const hostRouter = useRouter()
-const shell = useShellStore()
-const error = ref('')
+const router = useRouter()
+const hostTheme = useTheme()
+const hostThemeName = computed(() => hostTheme.global.name.value)
+
+const uiStore = useUiStore()
+const { loading } = storeToRefs(uiStore)
 const container = ref<HTMLElement | null>(null)
 const remoteModule = shallowRef<RemoteEntryModule | null>(null)
-let activeShellTicket: number | null = null
 
 async function hostNavigate(payload: { path: string; replace?: boolean }) {
   const sub = normalizeSubpath(payload.path)
-  const base = props.appBase.replace(/\/$/, '') || '/'
+  const base = props.remoteBase.replace(/\/$/, '') || '/'
   const full = sub === '/' ? base : `${base}${sub}`
-  if (payload.replace) await hostRouter.replace(full)
-  else await hostRouter.push(full)
+  if (payload.replace) await router.replace(full)
+  else await router.push(full)
 }
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-async function loadRemoteWithRetry(appId: string) {
-  try {
-    return await loadRemoteEntry(appId)
-  } catch {
-    await sleep(250)
-    return loadRemoteEntry(appId)
-  }
-}
-
-async function doMount() {
-  if (!container.value) return
-
-  error.value = ''
-  const ticket = shell.start(`Загружаем ${props.appId}...`)
-  activeShellTicket = ticket
+async function mountRemote(resetModule: boolean) {
+  if (!container.value || loading.value) return
+  loading.value = true
 
   try {
+    if (resetModule) {
+      doUnmount()
+      remoteModule.value = null
+    }
+
     if (!remoteModule.value) {
-      shell.setMessage('Подключаем модуль remotes...', ticket)
-      const mod = await loadRemoteWithRetry(props.appId)
+      const mod = await loadRemote<unknown>(`${props.remoteId}/entry`)
       remoteModule.value =
         (mod as { default?: RemoteEntryModule }).default ??
         (mod as RemoteEntryModule)
     }
 
-    shell.setMessage('Запускаем удаленный интерфейс...', ticket)
     await remoteModule.value.mount(container.value, {
-      appBase: props.appBase,
-      subpath: props.subpath,
+      remoteBase: props.remoteBase,
+      remoteSubpath: props.remoteSubpath,
       hostNavigate
     })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    console.error(`[RemoteMount] Failed to mount remote "${props.remoteId}"`, e)
   } finally {
-    await shell.stop(ticket)
-    if (activeShellTicket === ticket) {
-      activeShellTicket = null
-    }
+    loading.value = false
   }
 }
 
@@ -101,12 +88,12 @@ async function doUpdate() {
   if (!remoteModule.value?.update) return
   try {
     await remoteModule.value.update({
-      appBase: props.appBase,
-      subpath: props.subpath,
+      remoteBase: props.remoteBase,
+      remoteSubpath: props.remoteSubpath,
       hostNavigate
     })
   } catch {
-    // Не прерываем UI при ошибке обновления ремоута.
+    // ignore update errors
   }
 }
 
@@ -114,66 +101,57 @@ function doUnmount() {
   try {
     remoteModule.value?.unmount?.()
   } catch {
-    // Игнорируем ошибки размонтирования ремоута.
+    // ignore unmount errors
   }
 }
 
-async function retryMount() {
-  doUnmount()
-  remoteModule.value = null
-  await doMount()
-}
+watch([() => props.remoteId, () => props.remoteBase], () => {
+  void mountRemote(true)
+})
 
 watch(
-  [() => props.appId, () => props.appEntry, () => props.appBase],
-  async () => {
-    doUnmount()
-    remoteModule.value = null
-    await doMount()
-  }
-)
-
-watch(
-  () => props.subpath,
-  async () => {
-    await nextTick()
+  () => props.remoteSubpath,
+  () => {
     void doUpdate()
   }
 )
 
+watch(
+  hostThemeName,
+  () => {
+    void doUpdate()
+  },
+  { flush: 'post' }
+)
+
 onMounted(() => {
-  void doMount()
+  void mountRemote(true)
 })
 
 onBeforeUnmount(() => {
-  if (activeShellTicket) {
-    void shell.stop(activeShellTicket)
-    activeShellTicket = null
-  }
+  loading.value = false
   doUnmount()
 })
 </script>
 
 <template>
-  <v-main>
-    <div v-if="error" class="d-flex w-100 h-100 align-center justify-center">
-      <v-card
-        color="error"
-        variant="tonal"
-        elevation="1"
-        class="w-33 ms-auto me-auto"
-      >
-        <v-card-title
-          >Не удалось загрузить приложение {{ props.appId }}</v-card-title
-        >
-        <v-card-text>Ошибка: {{ error }}</v-card-text>
-        <v-divider />
-        <v-card-actions>
-          <v-btn variant="tonal" @click="retryMount">Повторить</v-btn>
-        </v-card-actions>
-      </v-card>
-    </div>
+  <div
+    ref="container"
+    data-remote
+    :data-theme="hostThemeName"
+  />
 
-    <div v-else ref="container" data-remote />
-  </v-main>
+  <v-fade-transition leave-absolute>
+    <div
+      v-if="loading"
+      key="remote-loader"
+      class="d-flex align-center justify-center position-fixed top-0 left-0 w-100 h-100 bg-background z-1"
+    >
+      <v-progress-circular color="primary" indeterminate size="40" />
+    </div>
+  </v-fade-transition>
 </template>
+
+<style scoped>
+
+</style>

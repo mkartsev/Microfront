@@ -1,40 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useTitle } from '@vueuse/core'
 import { useAppStore } from '@/stores/app.store'
 
 const store = useAppStore()
-const mockProbeLoading = ref(false)
-const mockProbeResult = ref('')
 
-async function probeRemoteMockApi() {
-  mockProbeLoading.value = true
-  mockProbeResult.value = ''
-  try {
-    const response = await fetch('/api/remote/health')
-    const data = await response.json()
-    mockProbeResult.value = JSON.stringify({ status: response.status, data }, null, 2)
-  } catch (e) {
-    mockProbeResult.value = e instanceof Error ? e.message : String(e)
-  } finally {
-    mockProbeLoading.value = false
-  }
-}
+useTitle('Главная')
 </script>
 
 <template>
-  <v-container fluid>
-    <h2>Remote Home</h2>
-    <p>This is home page inside remote router.</p>
-    <p>Remote pinia counter: {{ store.counter }}</p>
-    <div style="display: flex; gap: 8px">
-      <button type="button" @click="store.decrement()">-</button>
-      <button type="button" @click="store.increment()">+</button>
-    </div>
-    <div style="margin-top: 12px">
-      <button type="button" :disabled="mockProbeLoading" @click="probeRemoteMockApi()">
-        {{ mockProbeLoading ? 'Проверка...' : 'Проверить remote mock API' }}
-      </button>
-      <pre v-if="mockProbeResult" style="margin-top: 8px; white-space: pre-wrap">{{ mockProbeResult }}</pre>
-    </div>
+  <v-container fluid class="h-100">
+    <v-sheet class="h-100 pa-5 bg-surface rounded-lg">
+      <h1 class="text-headline-large mb-4">Домашняя</h1>
+      <h2 class="text-headline-medium mb-4">Обычная страница приложения</h2>
+      <p class="mb-2">Счетчик: {{ store.counter }}</p>
+      <v-btn-group variant="outlined" size="small" density="comfortable">
+        <v-btn @click="store.decrement()">-</v-btn>
+        <v-btn @click="store.increment()">+</v-btn>
+      </v-btn-group>
+    </v-sheet>
   </v-container>
 </template>
