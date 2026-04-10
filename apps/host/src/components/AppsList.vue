@@ -26,9 +26,9 @@ function navigateToApp(path: string) {
 </script>
 
 <template>
-  <VMenu location="bottom">
+  <v-menu location="bottom">
     <template #activator="{ props: activatorProps }">
-      <VBtn
+      <v-btn
         v-bind="activatorProps"
         variant="text"
         color="primary"
@@ -36,20 +36,20 @@ function navigateToApp(path: string) {
         icon
         aria-label="Выбор приложения"
       >
-        <VIcon icon="layout-grid" />
-      </VBtn>
+        <v-icon icon="layout-grid" />
+      </v-btn>
     </template>
 
-    <VList min-width="220">
-      <VListItem
+    <v-list min-width="220">
+      <v-list-item
         v-for="app in props.apps"
         :key="app.id"
         :active="app.id === props.currentAppId"
         :title="app.name"
         @click="navigateToApp(app.path)"
       />
-    </VList>
-  </VMenu>
+    </v-list>
+  </v-menu>
 </template>
 
 <style>

@@ -1,4 +1,7 @@
-import './assets/main.css'
+import '@tabler/icons-webfont/dist/tabler-icons.min.css'
+import 'vuetify/styles'
+import './assets/css/main.css'
+
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import type { RouteLocationNormalized } from 'vue-router'
@@ -7,7 +10,7 @@ import { syncCurrentRemote } from 'core/remotes'
 import { createAppVuetify } from 'ui'
 
 import { createHostRouter } from '@/router'
-import { readStoredUiTheme, readStoredUiAppearance } from '@/stores/ui.store'
+import { readStoredUiTheme} from '@/stores/ui.store'
 
 import App from './App.vue'
 
@@ -19,8 +22,7 @@ async function init() {
   app.use(createPinia())
   app.use(
     createAppVuetify({
-      defaultTheme: readStoredUiTheme() ?? 'light',
-      defaultAppearance: readStoredUiAppearance() ?? 'eksmo'
+      defaultTheme: readStoredUiTheme() ?? 'light'
     })
   )
   app.use(router)

@@ -1,25 +1,7 @@
-import type { AppConfig } from '../types'
-
-export function getRemoteByPath(
-  pathname: string,
-  remotes: readonly AppConfig[]
-): AppConfig | undefined {
-  const normalizedPath = normalizeBasePath(pathname)
-  return remotes.find((entry) => {
-    const base = normalizeBasePath(entry.path)
-    if (base === '/') return normalizedPath === '/'
-    return normalizedPath === base || normalizedPath.startsWith(`${base}/`)
-  })
-}
-
-export function normalizePath(value: string) {
-  const trimmed = value.trim()
+export function normalizeBasePath(value: string) {
+  const trimmed = String(value ?? '').trim()
   if (!trimmed || trimmed === '/') return '/'
   return `/${trimmed.replace(/^\/+|\/+$/g, '')}`
-}
-
-export function normalizeBasePath(value: string) {
-  return normalizePath(String(value ?? '').trim())
 }
 
 export function normalizeSubpath(value: string) {

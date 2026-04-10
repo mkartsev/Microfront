@@ -8,28 +8,22 @@ import {
   watch
 } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { loadRemote } from '@module-federation/runtime'
+import type { RemoteMountProps } from 'core/types'
 import { normalizeSubpath } from 'core/navigation'
+import { syncCurrentRemote } from 'core/remotes'
+import { useAppStore } from '@/stores/app.store'
 import { useUiStore } from '@/stores/ui.store'
 
 type RemoteEntryModule = {
   mount: (
     container: HTMLElement,
-    props: RemoteMountPayload
+    props: RemoteMountProps
   ) => void | Promise<void>
-  update?: (props: RemoteMountPayload) => void | Promise<void>
+  update?: (props: RemoteMountProps) => void | Promise<void>
   unmount?: () => void
-}
-
-type RemoteMountPayload = {
-  remoteBase: string
-  remoteSubpath: string
-  hostNavigate?: (payload: {
-    path: string
-    replace?: boolean
-  }) => void | Promise<void>
 }
 
 const props = defineProps<{
@@ -39,10 +33,14 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const route = useRoute()
+
+
 const hostTheme = useTheme()
 const hostThemeName = computed(() => hostTheme.global.name.value)
 
 const uiStore = useUiStore()
+const appStore = useAppStore()
 const { loading } = storeToRefs(uiStore)
 const container = ref<HTMLElement | null>(null)
 const remoteModule = shallowRef<RemoteEntryModule | null>(null)
@@ -55,7 +53,7 @@ async function hostNavigate(payload: { path: string; replace?: boolean }) {
   else await router.push(full)
 }
 
-async function mountRemote(resetModule: boolean) {
+async function doMount(resetModule: boolean) {
   if (!container.value || loading.value) return
   loading.value = true
 
@@ -72,13 +70,28 @@ async function mountRemote(resetModule: boolean) {
         (mod as RemoteEntryModule)
     }
 
-    await remoteModule.value.mount(container.value, {
+    const mountEl = container.value
+    if (!mountEl || !remoteModule.value) return
+
+    // при монтировании ремоута передаем ему в пропсы функции показа уведомлений от стора хоста
+    // так что вызов на ремоуте будет выглядет так:
+    // import { useHostSnackbar } from '@/composables/useHostSnackbar'
+    // const { showSuccess } = useHostSnackbar()
+    // showSuccess('Успешно')
+    await remoteModule.value.mount(mountEl, {
       remoteBase: props.remoteBase,
       remoteSubpath: props.remoteSubpath,
-      hostNavigate
+      hostNavigate,
+      hostSnackbar: {
+        showSnackbar: appStore.showSnackbar,
+        showSuccess: appStore.showSuccess,
+        showError: appStore.showError,
+        showWarning: appStore.showWarning,
+        showInfo: appStore.showInfo
+      }
     })
   } catch (e) {
-    console.error(`[RemoteMount] Failed to mount remote "${props.remoteId}"`, e)
+    console.error(`[RemoteMount] Не удалось загрузить приложение "${props.remoteId}"`, e)
   } finally {
     loading.value = false
   }
@@ -90,7 +103,14 @@ async function doUpdate() {
     await remoteModule.value.update({
       remoteBase: props.remoteBase,
       remoteSubpath: props.remoteSubpath,
-      hostNavigate
+      hostNavigate,
+      hostSnackbar: {
+        showSnackbar: appStore.showSnackbar,
+        showSuccess: appStore.showSuccess,
+        showError: appStore.showError,
+        showWarning: appStore.showWarning,
+        showInfo: appStore.showInfo
+      }
     })
   } catch {
     // ignore update errors
@@ -105,8 +125,16 @@ function doUnmount() {
   }
 }
 
+watch(
+  () => route.fullPath,
+  () => {
+    syncCurrentRemote(route.path, route.fullPath)
+  },
+  { immediate: true }
+)
+
 watch([() => props.remoteId, () => props.remoteBase], () => {
-  void mountRemote(true)
+  void doMount(true)
 })
 
 watch(
@@ -125,19 +153,21 @@ watch(
 )
 
 onMounted(() => {
-  void mountRemote(true)
+  void doMount(true)
 })
 
 onBeforeUnmount(() => {
   loading.value = false
   doUnmount()
+  const { path, fullPath } = router.currentRoute.value
+  syncCurrentRemote(path, fullPath)
 })
 </script>
 
 <template>
   <div
     ref="container"
-    data-remote
+    :data-remote="props.remoteId"
     :data-theme="hostThemeName"
   />
 

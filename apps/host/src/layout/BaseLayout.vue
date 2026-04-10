@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef} from 'vue'
 import { currentRemote, remotes } from 'core/remotes'
-import UserMenu from '@/components/UserMenu.vue'
+
 import { useAuthStore } from '@/stores/auth.store'
+
+import GlobalSnackbar from '@/components/GlobalSnackbar.vue'
+import UserMenu from '@/components/UserMenu.vue'
 
 const auth = useAuthStore()
 const open = shallowRef(false)
 
 // TODO: фильтровать remotes по доступным системам из данных юзера
-
 const currentRemoteName = computed(() => currentRemote.value?.name ?? 'КУС')
 
 const navItems = computed(() =>
@@ -37,7 +39,7 @@ const navItems = computed(() =>
         <v-app-bar-nav-icon @click="open = !open" />
       </template>
 
-      <div class="brand-mark">H</div>
+      <div class="logo">H</div>
 
       {{ currentRemoteName }}
 
@@ -65,11 +67,13 @@ const navItems = computed(() =>
     </v-navigation-drawer>
 
     <slot />
+
+    <GlobalSnackbar />
   </v-app>
 </template>
 
 <style scoped>
-.brand-mark {
+.logo {
   width: 32px;
   height: 32px;
   border-radius: 999px;

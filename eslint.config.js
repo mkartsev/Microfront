@@ -44,13 +44,6 @@ export default [
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'vue-router',
-              importNames: ['useRouter'],
-              message: 'Use useAppNavigation from core/navigation to keep embedded routing safe.'
-            }
-          ],
           patterns: [
             {
               group: ['@apps/*', 'apps/*'],

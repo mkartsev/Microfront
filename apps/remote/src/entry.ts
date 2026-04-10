@@ -1,19 +1,19 @@
+import './assets/css/main.css'
+
 import { createApp, nextTick, watch, type App as VueApp } from 'vue'
 import type { Router } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { createPinia, disposePinia, type Pinia } from 'pinia'
+import type { RemoteMountProps } from 'core/types'
 import { normalizeBasePath, normalizeSubpath } from 'core/navigation'
 import { useCoreAuthSession } from 'core/auth'
 import { createAppVuetify } from 'ui'
+import { setHostSnackbar } from '@/composables/useHostSnackbar'
 import { createRemoteRouter } from '@/router'
 
 import App from '@/App.vue'
 
-export type RemoteMountProps = {
-  remoteBase: string
-  remoteSubpath: string
-  hostNavigate?: (payload: { path: string; replace?: boolean }) => void | Promise<void>
-}
+export type { RemoteMountProps }
 
 let app: VueApp<Element> | null = null
 let router: Router | null = null
@@ -23,7 +23,8 @@ let mountContainer: HTMLElement | null = null
 let stopAuthWatch: (() => void) | null = null
 let applyHostRemoteSubpath: (remoteSubpath: string) => Promise<void> = async () => {}
 
-function themeFromHostContainer(el: HTMLElement): string {
+function themeFromHostContainer(el: HTMLElement | null): string {
+  if (!el) return 'light'
   const raw = el.getAttribute('data-theme') ?? el.dataset.theme ?? ''
   return raw || 'light'
 }
@@ -33,10 +34,13 @@ function syncThemeFromContainer(): void {
   vuetifyPlugin.theme.change(themeFromHostContainer(mountContainer))
 }
 
-export async function mount(container: HTMLElement, props: RemoteMountProps) {
+export async function mount(container: HTMLElement | null, props: RemoteMountProps) {
+  if (!container) return
+
   unmount()
 
   mountContainer = container
+  setHostSnackbar(props.hostSnackbar)
 
   const base = normalizeBasePath(props.remoteBase)
   const embedded = Boolean(props.hostNavigate)
@@ -178,6 +182,7 @@ export async function mount(container: HTMLElement, props: RemoteMountProps) {
 }
 
 export function update(props: RemoteMountProps) {
+  setHostSnackbar(props.hostSnackbar)
   syncThemeFromContainer()
   void applyHostRemoteSubpath(props.remoteSubpath)
 }
@@ -207,4 +212,6 @@ export function unmount() {
 
   stopAuthWatch?.()
   stopAuthWatch = null
+
+  setHostSnackbar()
 }

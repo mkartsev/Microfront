@@ -1,25 +1,42 @@
 <script setup lang="ts">
-const articles = [
-  {
-    id: '1',
-    title: 'Введение в module federation',
-    excerpt: 'Как собирать хост и ремоуты, общие зависимости и точки входа.'
-  },
-  {
-    id: '2',
-    title: 'Согласование роутинга с хостом',
-    excerpt: 'База приложения, подпуть и навигация наружу через колбэк хоста.'
-  },
-  {
-    id: '3',
-    title: 'Общий слой core и авторизация',
-    excerpt: 'Сессия, токен и Pinia между приложениями в одной сборке.'
-  }
-] as const
+import { onMounted, ref } from 'vue'
+// import { dataManager } from 'core/api'
+import { useHostSnackbar } from '@/composables/useHostSnackbar'
+
+type ArticleSummary = {
+  id: string
+  title: string
+  excerpt: string
+}
+
+const { showError } = useHostSnackbar()
+const articles = ref<ArticleSummary[]>([])
+const loading = ref(true)
+
+// async function fetchArticles() {
+//   loading.value = true
+//   const response = await dataManager.get('/api/articles')
+
+//   if (response.success) {
+//     articles.value = response.data
+//   } else {
+//     showError(`Не удалось загрузить статьи\n${response.errMsg}`)
+//   }
+
+//   loading.value = false
+// }
+
+// onMounted(async () => {
+//   await fetchArticles()
+// })
 </script>
 
 <template>
-  <v-list lines="three" class="bg-transparent pa-0">
+  <v-list
+    :loading="loading"
+    lines="three"
+    class="pa-0"
+  >
     <v-list-item
       v-for="item in articles"
       :key="item.id"

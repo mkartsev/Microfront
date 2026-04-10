@@ -8,15 +8,15 @@ const props = defineProps<{
 </script>
 
 <template>
-  <VCard
+  <v-card
     :href="props.href"
     :class="props.class"
     variant="outlined"
   >
-    <VCardTitle>{{ props.title }}</VCardTitle>
-    <VCardSubtitle v-if="props.description">{{ props.description }}</VCardSubtitle>
-    <VCardText>
+    <v-card-tTitle>{{ props.title }}</v-card-tTitle>
+    <v-card-subtitle v-if="props.description">{{ props.description }}</v-card-subtitle>
+    <v-card-text>
       <slot />
-    </VCardText>
-  </VCard>
+    </v-card-text>
+  </v-card>
 </template>

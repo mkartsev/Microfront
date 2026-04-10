@@ -5,17 +5,16 @@ import { useTheme } from 'vuetify'
 import { useUiStore } from '@/stores/ui.store'
 import { useAuthStore } from '@/stores/auth.store'
 
-const ui = useUiStore()
 const theme = useTheme()
 const auth = useAuthStore()
+const uiStore = useUiStore()
 const router = useRouter()
 
-const isDark = computed(() => ui.appearance === 'dark')
+const isDark = computed(() => uiStore.theme === 'dark')
 
 function toggleAppearance() {
-  const next = ui.appearance === 'dark' ? 'light' : 'dark'
-  ui.setAppearance(next)
-  ui.setTheme(next)
+  const next = uiStore.theme === 'dark' ? 'light' : 'dark'
+  uiStore.setTheme(next)
   theme.change(next)
 }
 

@@ -16,7 +16,6 @@
     "@vueuse/core": "^14.2.1",
     "core": "workspace:*",
     "pinia": "^3.0.4",
-    "tailwindcss": "^4.2.2",
     "ui": "workspace:*",
     "vue": "^3.5.30",
     "vue-router": "^5.0.4",
@@ -24,10 +23,10 @@
   },
   "devDependencies": {
     "@module-federation/vite": "1.13.2",
-    "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^22.18.11",
     "@vitejs/plugin-vue": "^6.0.5",
     "concurrently": "^9.0.0",
+    "postcss-prefix-selector": "^2.1.1",
     "sass-embedded": "^1.93.2",
     "vite": "^8.0.2",
     "vite-plugin-vuetify": "^2.1.2"

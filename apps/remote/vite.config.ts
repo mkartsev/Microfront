@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import vuetify from 'vite-plugin-vuetify'
 import { federation } from '@module-federation/vite'
+import prefixer from 'postcss-prefix-selector'
 import { federationVuePlugin } from 'core/plugins/federation-vue'
 import { currentRemote, remotes } from 'core/remotes'
 
@@ -17,19 +18,40 @@ if (!app) {
   throw new Error(`Приложение с id "${appFolderName}" не найдено в apps.manifest.json`)
 }
 
+const cssScopePrefix = `[data-remote="${app.id}"]`
+
 export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  css: {
+    postcss: {
+      plugins: [
+        prefixer({
+          prefix: cssScopePrefix,
+          transform(prefix, selector) {
+            if (
+              selector.startsWith(prefix) ||
+              selector === 'html' ||
+              selector === 'body' ||
+              selector === ':root'
+            ) {
+              return prefix
+            }
+
+            return `${prefix} ${selector}`
+          }
+        })
+      ]
+    }
+  },
   plugins: [
     federationVuePlugin(`mf-remote-${app.id}`),
     vuetify({
       autoImport: true,
-      styles: {
-        configFile: vuetifySettingsPath
-      }
+      styles: 'none'
     }),
     federation({
       name: app.id,
@@ -60,6 +82,6 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: `../../dist/${app.id}`
+    outDir: 'dist'
   }
 })

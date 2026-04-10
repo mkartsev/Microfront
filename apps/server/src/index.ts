@@ -17,13 +17,24 @@ for (const envFile of envFiles) {
 const port = Number(process.env.PORT) || 4000
 const app = express()
 
+/** Любой порт localhost / 127.0.0.1 — не нужно перечислять в env. */
+function isLocalhostOrigin(origin: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+}
+
 app.use(
   cors({
-    origin: (
-      process.env.CORS_ORIGINS?.split(',').map((s) => s.trim()) ?? [
-        'http://localhost:3000'
-      ]
-    ),
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true)
+        return
+      }
+      if (isLocalhostOrigin(origin)) {
+        callback(null, true)
+        return
+      }
+      callback(new Error('Not allowed by CORS'))
+    },
     credentials: true
   })
 )
@@ -31,6 +42,7 @@ app.use(
 app.use(express.json())
 
 registerAuthRoutes(app)
+registerArticlesRoutes(app)
 
 app.get('/health', (_req, res) => {
   res.json({ success: true, health: 'ok' })

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-
-export const useAppStore = defineStore('remoteApp', {
+// Используй префис с айди приложения для названия ремоута
+export const useAppStore = defineStore('remote:app', {
   state: () => ({
     counter: 0
   }),

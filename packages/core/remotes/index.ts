@@ -1,16 +1,12 @@
 import manifestJson from '../../../apps.manifest.json' with { type: 'json' }
-import { getRemoteByPath, subpathFromHostFullPath } from '../navigation/index.ts'
+import { normalizeBasePath, subpathFromHostFullPath } from '../navigation/index.ts'
 import type { AppConfig } from '../types/index.ts'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 
 const MANIFEST_FILE = 'apps.manifest.json'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
-}
-
-function normalizePath(path: string): string {
-  return `/${path.replace(/^\/+|\/+$/g, '')}`
 }
 
 function parseManifest(raw: unknown, source: string): AppConfig[] {
@@ -38,7 +34,7 @@ function parseManifest(raw: unknown, source: string): AppConfig[] {
 
     const id = entry.id
     const name = entry.name
-    const path = normalizePath(entry.path)
+    const path = normalizeBasePath(entry.path)
     const port = Number(entry.port)
 
     if (path === '/') {
@@ -60,6 +56,18 @@ function parseManifest(raw: unknown, source: string): AppConfig[] {
     paths.add(path)
 
     return { id, name, path, port }
+  })
+}
+
+function getRemoteByPath(
+  pathname: string,
+  remotes: readonly AppConfig[]
+): AppConfig | undefined {
+  const normalizedPath = normalizeBasePath(pathname)
+  return remotes.find((entry) => {
+    const base = normalizeBasePath(entry.path)
+    if (base === '/') return normalizedPath === '/'
+    return normalizedPath === base || normalizedPath.startsWith(`${base}/`)
   })
 }
 
@@ -87,8 +95,10 @@ const initialPathname = typeof window !== 'undefined' ? window.location.pathname
 const initialFullPath = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}${window.location.hash}` : '/'
 
 export const remotes: AppConfig[] = parseManifest(manifestJson, MANIFEST_FILE)
-export const currentRemote = ref<AppConfig | null>(getCurrentRemote(initialPathname))
-export const currentRemoteSubpath = ref<string>(
+export const currentRemote = shallowRef<AppConfig | null>(
+  getCurrentRemote(initialPathname)
+)
+export const currentRemoteSubpath = shallowRef<string>(
   currentRemote.value ? subpathFromHostFullPath(initialFullPath, currentRemote.value.path) : '/'
 )
 

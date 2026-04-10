@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuth, useCoreAuthSession } from 'core/auth'
 
-export const useAuthStore = defineStore('auth', () => {
+export const useAuthStore = defineStore('host:auth', () => {
   const session = useCoreAuthSession()
   const auth = useAuth()
 

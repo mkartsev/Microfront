@@ -1,6 +1,3 @@
-import '@tabler/icons-webfont/dist/tabler-icons.min.css'
-import 'vuetify/styles'
-
 import { h, mergeProps } from 'vue'
 import { createVuetify } from 'vuetify/framework'
 import { ru } from 'vuetify/locale'
@@ -34,7 +31,6 @@ export function createAppVuetify(options?: { defaultTheme?: string, defaultAppea
   return createVuetify({
     theme: {
       defaultTheme: options?.defaultTheme ?? 'light',
-      defaultAppearance: options?.defaultAppearance ?? 'eksmo',
       themes: {
         light: {
           dark: false,
@@ -72,7 +68,7 @@ export function createAppVuetify(options?: { defaultTheme?: string, defaultAppea
             'on-surface-variant': '#E7E0EC',
             'primary-darken-1': '#42A5F5',
             'secondary-darken-1': '#26C6DA'
-           }
+          }
         }
       }
     },
@@ -89,6 +85,9 @@ export function createAppVuetify(options?: { defaultTheme?: string, defaultAppea
       VDataTableServer: {
         itemsPerPageOptions: [10, 20, 50, -1]
       },
+      VTabs: {
+        sliderTransition: "grow" // так надо
+      },
       VTextField: {
         color: 'primary',
         density: 'compact',
@@ -101,7 +100,10 @@ export function createAppVuetify(options?: { defaultTheme?: string, defaultAppea
       },
       VTooltip: {
         location: 'top'
-      }
+      },
+      // VSnackbarQueue: {
+      //   closeText: 'Закрыть'
+      // }
     },
 
     icons: {
