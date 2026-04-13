@@ -1,31 +1,18 @@
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
-import { useAuth, useCoreAuthSession } from 'core/auth'
+import { useAuth } from 'core/auth'
 
+// Это только фасад над core/auth для UI хоста и DevTools
+// Не надо его использовать в компонентах хоста и тем более импортировать в remotes
+// Используй useAuth() из core/auth
 export const useAuthStore = defineStore('host:auth', () => {
-  const session = useCoreAuthSession()
   const auth = useAuth()
 
-  const user = computed(() => session.user.value)
-  const isAuthenticated = computed(() => session.isAuthenticated.value)
-
-  async function login(payload: { email: string; password: string }) {
-    await auth.login(payload)
-  }
-
-  async function logout() {
-    await auth.logout()
-  }
-
-  async function refresh() {
-    return auth.refresh()
-  }
+  const user = computed(() => auth.user.value)
+  const isAuthenticated = computed(() => auth.isAuthenticated.value)
 
   return {
     user,
-    isAuthenticated,
-    login,
-    logout,
-    refresh
+    isAuthenticated
   }
 })

@@ -93,7 +93,7 @@
         ,
           "vue": {
             name: "vue",
-            version: "3.5.31",
+            version: "3.5.32",
             scope: ["default"],
             loaded: false,
             from: "remote",
@@ -118,7 +118,7 @@
             },
             shareConfig: {
               singleton: true,
-              requiredVersion: "^3.5.31",
+              requiredVersion: "^3.5.32",
               
             }
           }

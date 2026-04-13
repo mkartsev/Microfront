@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-// import { dataManager } from 'core/api'
+import { dataManager } from 'core/api'
 import { useHostSnackbar } from '@/composables/useHostSnackbar'
 
 type ArticleSummary = {
@@ -13,22 +13,22 @@ const { showError } = useHostSnackbar()
 const articles = ref<ArticleSummary[]>([])
 const loading = ref(true)
 
-// async function fetchArticles() {
-//   loading.value = true
-//   const response = await dataManager.get('/api/articles')
+async function fetchArticles() {
+  loading.value = true
+  const response = await dataManager.get<ArticleSummary[]>('/remote/articles')
 
-//   if (response.success) {
-//     articles.value = response.data
-//   } else {
-//     showError(`Не удалось загрузить статьи\n${response.errMsg}`)
-//   }
+  if (response.success) {
+    articles.value = response.data
+  } else {
+    showError(`Не удалось загрузить статьи\n${response.errMsg ?? ''}`)
+  }
 
-//   loading.value = false
-// }
+  loading.value = false
+}
 
-// onMounted(async () => {
-//   await fetchArticles()
-// })
+onMounted(async () => {
+  await fetchArticles()
+})
 </script>
 
 <template>

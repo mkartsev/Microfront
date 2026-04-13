@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, createMemoryHistory } from 'vue-router'
 import { normalizeBasePath } from 'core/navigation'
-import { getAuthStatus } from 'core/auth'
+import { useAuth } from 'core/auth'
 
 import Home from '@/pages/Home.vue'
 import Articles from '@/pages/Articles.vue'
@@ -41,11 +41,11 @@ export function createRemoteRouter(base: string, embedded: boolean) {
   router.beforeEach((to) => {
     if (!to.meta.requiresAuth) return true
     if (isStandalone) return true
-    // Во встроенном MF доступ к /remote/* уже проверил хост; getAuthStatus() из shared core
+    // Во встроенном MF доступ к /remote/* уже проверил хост; useAuth() из shared core
     // иногда отстаёт по таймингу — не дублируем guard здесь.
     if (embedded) return true
-    const auth = getAuthStatus()
-    if (auth.isAuthenticated) return true
+    const auth = useAuth()
+    if (auth.isAuthenticated.value) return true
     return { name: 'remote-home' }
   })
 

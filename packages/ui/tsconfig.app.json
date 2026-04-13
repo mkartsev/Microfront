@@ -1,7 +1,4 @@
 {
   "extends": "../../tsconfig.app.json",
-  "include": ["index.ts", "vuetify.ts", "src/**/*", "src/**/*.vue"],
-  "compilerOptions": {
-    "baseUrl": "."
-  }
+  "include": ["index.ts", "vuetify.ts", "src/**/*", "src/**/*.vue"]
 }

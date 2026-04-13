@@ -1,22 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useTheme } from 'vuetify'
-import { useUiStore } from '@/stores/ui.store'
-import { useAuthStore } from '@/stores/auth.store'
+import { useAuth } from 'core/auth'
 
-const theme = useTheme()
-const auth = useAuthStore()
-const uiStore = useUiStore()
+import ThemeSwitcher from './ThemeSwitcher.vue'
+
+const auth = useAuth()
+const user = computed(() => auth.user.value)
 const router = useRouter()
-
-const isDark = computed(() => uiStore.theme === 'dark')
-
-function toggleAppearance() {
-  const next = uiStore.theme === 'dark' ? 'light' : 'dark'
-  uiStore.setTheme(next)
-  theme.change(next)
-}
 
 async function handleLogout() {
   await auth.logout()
@@ -36,27 +27,28 @@ async function handleLogout() {
         class="py-2 px-3"
       >
         <template #prepend>
-          <v-avatar :image="auth.user?.photo" size="32" />
+          <v-avatar :image="user?.photo" size="32" />
         </template>
-        {{ auth.user?.short_name ?? 'Гость' }}
+        {{ user?.short_name ?? 'Гость' }}
       </v-btn>
     </template>
 
-    <v-list min-width="260" density="compact" slim nav>
+    <v-list min-width="260" density="compact" prepend-gap="12" slim nav>
       <v-list-item
-        :title="auth.user?.name ?? 'Гость'"
-        :subtitle="auth.user?.email"
+        :title="user?.name ?? 'Гость'"
+        :subtitle="user?.email"
         two-line
-        link
-        prepend-icon="user"
+        :prepend-avatar="user?.photo"
       />
-      <v-list-item
-        link
-        :title="isDark ? 'Светлая тема' : 'Тёмная тема'"
-        :prepend-icon="isDark ? 'sun' : 'moon'"
-        @click="toggleAppearance"
-      />
+
       <v-divider class="my-2" />
+
+      <v-list-item title="Тема">
+        <ThemeSwitcher class="mt-2" />
+      </v-list-item>
+
+      <v-divider class="my-2" />
+
       <v-list-item
         title="Выйти"
         prepend-icon="logout"

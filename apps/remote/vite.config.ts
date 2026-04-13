@@ -8,9 +8,6 @@ import { federationVuePlugin } from 'core/plugins/federation-vue'
 import { currentRemote, remotes } from 'core/remotes'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const vuetifySettingsPath = fileURLToPath(
-  new URL('../../packages/ui/plugins/settings.scss', import.meta.url)
-)
 const appFolderName = path.basename(path.resolve(here))
 const app = currentRemote.value ?? remotes.find((entry) => entry.id === appFolderName)
 
@@ -31,7 +28,7 @@ export default defineConfig({
       plugins: [
         prefixer({
           prefix: cssScopePrefix,
-          transform(prefix, selector) {
+          transform(prefix: string, selector: string) {
             if (
               selector.startsWith(prefix) ||
               selector === 'html' ||
@@ -79,6 +76,17 @@ export default defineConfig({
       port: app.port,
       protocol: 'ws',
       clientPort: app.port
+    },
+    /**
+     * Первый запрос к federated entry иначе холодно собирает весь граф — возможны
+     * «полная перезагрузка» в браузере и ощущение «ремоут пересобрался». Прогрев при
+     * старте dev-сервера снижает это; см. также watch на хосте для .vite-кэша.
+     */
+    warmup: {
+      clientFiles: ['./src/entry.ts']
+    },
+    watch: {
+      ignored: ['**/node_modules/.vite/**']
     }
   },
   build: {

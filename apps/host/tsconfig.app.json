@@ -9,9 +9,8 @@
   ],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "packages/*": ["../../packages/*"]
     }
   }

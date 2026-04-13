@@ -5,9 +5,11 @@ import type { Router } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { createPinia, disposePinia, type Pinia } from 'pinia'
 import type { RemoteMountProps } from 'core/types'
+import dataManager from 'core/api'
 import { normalizeBasePath, normalizeSubpath } from 'core/navigation'
-import { useCoreAuthSession } from 'core/auth'
+import { useAuth } from 'core/auth'
 import { createAppVuetify } from 'ui'
+
 import { setHostSnackbar } from '@/composables/useHostSnackbar'
 import { createRemoteRouter } from '@/router'
 
@@ -38,6 +40,10 @@ export async function mount(container: HTMLElement | null, props: RemoteMountPro
   if (!container) return
 
   unmount()
+
+  const remoteApi = String(import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+  dataManager.setDefaultScope('remote')
+  dataManager.setRemoteBaseUrl(remoteApi)
 
   mountContainer = container
   setHostSnackbar(props.hostSnackbar)
@@ -158,9 +164,9 @@ export async function mount(container: HTMLElement | null, props: RemoteMountPro
 
   await router.isReady()
 
-  const coreSession = useCoreAuthSession()
+  const auth = useAuth()
   stopAuthWatch = watch(
-    coreSession.isAuthenticated,
+    auth.isAuthenticated,
     (authenticated) => {
       if (!router) return
       const currentRoute = router.currentRoute.value
@@ -214,4 +220,7 @@ export function unmount() {
   stopAuthWatch = null
 
   setHostSnackbar()
+
+  dataManager.setRemoteBaseUrl('')
+  dataManager.setDefaultScope('host')
 }

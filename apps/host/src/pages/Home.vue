@@ -15,7 +15,7 @@ const { showSuccess, showError, showWarning, showInfo, showSnackbar } = useAppSt
         <h2 class="text-display-small mb-6">Выберите систему для перехода:</h2>
 
         <v-row class="align-start mb-4">
-          <v-col v-for="remote in remotes" :key="remote.id" cols="3">
+          <v-col v-for="remote in remotes" :key="remote.id" cols="12" sm="6" md="4" lg="3" xl="2">
             <RemoteCard
               :to="remote.path"
               :title="remote.name"

@@ -2,7 +2,10 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Express, Response } from 'express'
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60
+/** Refresh cookie + серверная сессия при «Запомнить меня». */
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
+/** Без «Запомнить» — сессионная cookie (без maxAge) и более короткий TTL на сервере. */
+const SESSION_ONLY_TTL_MS = 24 * 60 * 60 * 1000
 const REFRESH_COOKIE = 'refresh_token'
 const JWT_ALG = 'HS256'
 
@@ -18,16 +21,17 @@ type ServerSession = {
   userId: string
   refreshToken: string
   expiresAt: number
+  rememberMe: boolean
 }
 
 const DEV_USER = {
-  id: 'dev-user-1',
-  email: 'dev.user@eksmo.local',
+  id: '12345',
+  email: 'dev.user@domain.local',
   name: 'Константинопольский Константин Константинович',
   short_name: 'Константинопольский К. К.',
-  bitrix_id: '58342',
+  bitrix_id: '12345',
   ldap: 'ldap_dev_7xk29',
-  photo: 'https://placehold.jp/64x64.png',
+  photo: 'https://placebear.com/64/64',
   roles: [
     {
       _id: '6038a8761dad273c2f5a4d28',
@@ -43,6 +47,25 @@ const DEV_USER = {
     }
   ],
   publisher: 'eksmo'
+}
+
+const TEST_USER = {
+  id: '67890',
+  email: 'test.user@domain.local',
+  name: 'Свидригайлов Александр Святозарович',
+  short_name: 'Свидригайлов А. С.',
+  bitrix_id: '67890',
+  ldap: 'ldap_dev_7xk28',
+  photo: 'https://placebear.com/64/64',
+  roles: [
+    {
+      _id: '6038a8761dad273c2f5a4d28',
+      system_name: 'ui',
+      role_name: 'user',
+      role_title: 'Дизайнер'
+    }
+  ],
+  publisher: 'ast'
 }
 
 const sessionsByRefreshToken = new Map<string, ServerSession>()
@@ -145,12 +168,14 @@ function removeSession(session: ServerSession) {
   sessionsById.delete(session.sessionId)
 }
 
-function createSession(userId: string): ServerSession {
+function createSession(userId: string, rememberMe: boolean): ServerSession {
+  const ttl = rememberMe ? REFRESH_TOKEN_TTL_MS : SESSION_ONLY_TTL_MS
   const session: ServerSession = {
     sessionId: createToken(24),
     userId,
     refreshToken: createToken(32),
-    expiresAt: Date.now() + REFRESH_TOKEN_TTL_MS
+    expiresAt: Date.now() + ttl,
+    rememberMe
   }
   sessionsByRefreshToken.set(session.refreshToken, session)
   sessionsById.set(session.sessionId, session)
@@ -198,13 +223,20 @@ function getSessionFromCookie(cookieHeader?: string) {
   return session
 }
 
-function setRefreshCookie(res: Response, refreshToken: string) {
-  res.cookie(REFRESH_COOKIE, refreshToken, {
+function setRefreshCookie(res: Response, refreshToken: string, rememberMe: boolean) {
+  const base = {
     httpOnly: true,
-    sameSite: 'lax',
-    maxAge: REFRESH_TOKEN_TTL_MS,
+    sameSite: 'lax' as const,
     path: '/'
-  })
+  }
+  if (rememberMe) {
+    res.cookie(REFRESH_COOKIE, refreshToken, {
+      ...base,
+      maxAge: REFRESH_TOKEN_TTL_MS
+    })
+  } else {
+    res.cookie(REFRESH_COOKIE, refreshToken, base)
+  }
 }
 
 export function registerAuthRoutes(app: Express) {
@@ -220,7 +252,11 @@ export function registerAuthRoutes(app: Express) {
   }
 
   app.post('/api/auth/login', (req, res) => {
-    const body = (req.body ?? {}) as { email?: string; password?: string }
+    const body = (req.body ?? {}) as {
+      email?: string
+      password?: string
+      rememberMe?: boolean
+    }
     if (!body.email || !body.password) {
       res.status(400).json({ success: false, message: 'email and password are required' })
       return
@@ -230,8 +266,9 @@ export function registerAuthRoutes(app: Express) {
       return
     }
 
-    const session = createSession(DEV_USER.id)
-    setRefreshCookie(res, session.refreshToken)
+    const rememberMe = body.rememberMe !== false
+    const session = createSession(DEV_USER.id, rememberMe)
+    setRefreshCookie(res, session.refreshToken, session.rememberMe)
     res.json({
       success: true,
       ...issueAccessToken(DEV_USER.id, session.sessionId, jwtSecret)
@@ -257,8 +294,9 @@ export function registerAuthRoutes(app: Express) {
       return
     }
 
-    session.expiresAt = Date.now() + REFRESH_TOKEN_TTL_MS
-    setRefreshCookie(res, session.refreshToken)
+    const ttl = session.rememberMe ? REFRESH_TOKEN_TTL_MS : SESSION_ONLY_TTL_MS
+    session.expiresAt = Date.now() + ttl
+    setRefreshCookie(res, session.refreshToken, session.rememberMe)
     res.json({
       success: true,
       ...issueAccessToken(session.userId, session.sessionId, jwtSecret)

@@ -15,7 +15,6 @@ import type { RemoteMountProps } from 'core/types'
 import { normalizeSubpath } from 'core/navigation'
 import { syncCurrentRemote } from 'core/remotes'
 import { useAppStore } from '@/stores/app.store'
-import { useUiStore } from '@/stores/ui.store'
 
 type RemoteEntryModule = {
   mount: (
@@ -35,15 +34,14 @@ const props = defineProps<{
 const router = useRouter()
 const route = useRoute()
 
-
 const hostTheme = useTheme()
 const hostThemeName = computed(() => hostTheme.global.name.value)
 
-const uiStore = useUiStore()
 const appStore = useAppStore()
-const { loading } = storeToRefs(uiStore)
+const { loading } = storeToRefs(appStore)
 const container = ref<HTMLElement | null>(null)
 const remoteModule = shallowRef<RemoteEntryModule | null>(null)
+const error = ref<string | null>(null)
 
 async function hostNavigate(payload: { path: string; replace?: boolean }) {
   const sub = normalizeSubpath(payload.path)
@@ -56,6 +54,7 @@ async function hostNavigate(payload: { path: string; replace?: boolean }) {
 async function doMount(resetModule: boolean) {
   if (!container.value || loading.value) return
   loading.value = true
+  error.value = null
 
   try {
     if (resetModule) {
@@ -92,6 +91,9 @@ async function doMount(resetModule: boolean) {
     })
   } catch (e) {
     console.error(`[RemoteMount] Не удалось загрузить приложение "${props.remoteId}"`, e)
+    doUnmount()
+    remoteModule.value = null
+    error.value = `Не удалось загрузить приложение "${props.remoteId}", ${e}`
   } finally {
     loading.value = false
   }
@@ -115,6 +117,11 @@ async function doUpdate() {
   } catch {
     // ignore update errors
   }
+}
+
+function doRetry() {
+  error.value = null
+  void doMount(true)
 }
 
 function doUnmount() {
@@ -158,6 +165,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   loading.value = false
+  error.value = null
   doUnmount()
   const { path, fullPath } = router.currentRoute.value
   syncCurrentRemote(path, fullPath)
@@ -178,6 +186,26 @@ onBeforeUnmount(() => {
       class="d-flex align-center justify-center position-fixed top-0 left-0 w-100 h-100 bg-background z-1"
     >
       <v-progress-circular color="primary" indeterminate size="40" />
+    </div>
+  </v-fade-transition>
+
+  <v-fade-transition leave-absolute>
+    <div
+      v-if="error"
+      key="remote-error"
+      class="d-flex align-center justify-center position-fixed top-0 left-0 w-100 h-100 bg-background z-1"
+    >
+      <v-alert
+        max-width="480"
+        icon="alert-circle"
+        title="Ошибка при загрузке приложения"
+        :text="error"
+        type="error"
+        variant="tonal"
+      >
+        <v-spacer class="my-4"/>
+        <v-btn color="error" variant="flat" @click="doRetry">Повторить</v-btn>
+      </v-alert>
     </div>
   </v-fade-transition>
 </template>

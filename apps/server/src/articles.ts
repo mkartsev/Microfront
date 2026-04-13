@@ -36,7 +36,7 @@ export const ARTICLES: ArticleDetail[] = [
 ]
 
 export function registerArticlesRoutes(app: Express) {
-  app.get('/api/articles', (_req, res) => {
+  app.get('/remote/articles', (_req, res) => {
     const list: ArticleSummary[] = ARTICLES.map(({ id, title, excerpt }) => ({
       id,
       title,
@@ -45,7 +45,7 @@ export function registerArticlesRoutes(app: Express) {
     res.json(list)
   })
 
-  app.get('/api/articles/:id', (req, res) => {
+  app.get('/remote/articles/:id', (req, res) => {
     const article = ARTICLES.find((a) => a.id === req.params.id)
     if (!article) {
       res.status(404).json({ message: 'Статья не найдена' })

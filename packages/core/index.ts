@@ -1,4 +1,4 @@
-export { api } from './api'
+export { dataManager, default } from './api'
 export * from './auth'
 export * from './remotes'
 export {
@@ -9,8 +9,7 @@ export {
 export type {
   AppConfig,
   AuthSession,
-  AuthState,
-  AuthStatus,
+  AuthTokens,
   RemoteMountProps,
   SnackbarIcon,
   SnackbarOptions,

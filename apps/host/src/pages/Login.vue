@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth.store'
+import { useAuth } from 'core/auth'
 
 const router = useRouter()
 const route = useRoute()
-const auth = useAuthStore()
+const auth = useAuth()
 
 const email = ref('test@test.com')
 const password = ref('yCHOjgKhp8')
@@ -24,7 +24,11 @@ async function onSubmit() {
   try {
     const emailStr = email.value.trim()
     const passwordStr = password.value
-    await auth.login({ email: emailStr, password: passwordStr })
+    await auth.login({
+      email: emailStr,
+      password: passwordStr,
+      rememberMe: save.value
+    })
 
     await nextTick()
     await router.replace(normalizeRedirect(route.query.redirect))
@@ -38,7 +42,15 @@ async function onSubmit() {
 
 <template>
   <v-container fluid class="d-flex flex-column h-100">
-    <v-card class="w-25 ma-auto">
+    <v-card :loading="loading" class="ma-auto" max-width="480">
+      <template v-slot:loader="{ isActive }">
+        <v-progress-linear
+          :active="isActive"
+          color="primary"
+          height="4"
+          indeterminate
+        />
+      </template>
       <v-card-text>
         <v-form @submit.prevent="onSubmit">
           <v-card-title></v-card-title>

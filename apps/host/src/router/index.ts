@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { type AppConfig } from 'core/types'
-import { getAuthStatus } from 'core/auth'
+import { useAuth } from 'core/auth'
 import { remotes } from 'core/remotes'
 import Home from '@/pages/Home.vue'
 import Login from '@/pages/Login.vue'
@@ -43,15 +43,15 @@ export function createHostRouter() {
   })
 
   router.beforeEach((to) => {
-    const auth = getAuthStatus()
+    const auth = useAuth()
 
-    if (to.name === 'login' && auth.isAuthenticated) {
+    if (to.name === 'login' && auth.isAuthenticated.value) {
       return normalizeRedirect(to.query.redirect)
     }
 
     if (!to.meta.requiresAuth) return true
 
-    if (auth.isAuthenticated) return true
+    if (auth.isAuthenticated.value) return true
 
     return {
       name: 'login',

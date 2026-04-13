@@ -80,7 +80,14 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       port: 3000,
-      strictPort: true
+      strictPort: true,
+      /**
+       * Кэш optimizeDeps (node_modules/.vite) общий для воркспейса; когда ремоут
+       * впервые догоняет зависимости, запись в .vite не должна дергать полный reload хоста.
+       */
+      watch: {
+        ignored: ['**/node_modules/.vite/**']
+      }
     },
     build: {
       outDir: 'dist'

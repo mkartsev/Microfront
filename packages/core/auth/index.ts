@@ -1,12 +1,19 @@
 import { computed, readonly, ref, type Ref } from 'vue'
-import type { AuthState, AuthStatus, User } from '../types'
+import type { User } from '../types'
+import dataManager from '../api'
+import { setAccessToken } from './token'
+
+export { getAccessToken } from './token'
 
 /**
- * Сессия не в модульных ref: при HMR ремоута общий `core` может переисполниться,
- * и новые ref(false) «сбрасывали» бы хост (Pinia + v-if на шапке/меню).
+ * Сессия не в модульных ref: при HMR ремоута общий `core` может переисполниться.
  * Одна пара ref на globalThis переживает переисполнение модуля в dev.
+ * Токен доступа — в [`token.ts`](./token.ts) (без импорта `core/api`).
  */
-type AuthRefs = { [K in keyof AuthState]: Ref<AuthState[K]> }
+type AuthRefs = {
+  isAuthenticated: Ref<boolean>
+  user: Ref<User | null>
+}
 
 declare global {
   var __microfront_core_auth__: AuthRefs | undefined
@@ -16,124 +23,84 @@ function getAuthRefs(): AuthRefs {
   if (!globalThis.__microfront_core_auth__) {
     globalThis.__microfront_core_auth__ = {
       isAuthenticated: ref(false),
-      user: ref<User | null>(null),
-      accessToken: ref<string | null>(null)
+      user: ref<User | null>(null)
     }
   }
   return globalThis.__microfront_core_auth__
 }
 
-const {
-  isAuthenticated: isAuthenticatedRef,
-  user: userRef,
-  accessToken: accessTokenRef
-} = getAuthRefs()
-
-const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env
-const explicitBaseUrl = viteEnv?.VITE_AUTH_BASE_URL
-const defaultBaseUrl = viteEnv?.DEV ? 'http://localhost:4000' : ''
-const authBaseUrl = (explicitBaseUrl ?? defaultBaseUrl).replace(/\/+$/, '')
+const { isAuthenticated: isAuthenticatedRef, user: userRef } = getAuthRefs()
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function toApiUrl(path: string): string {
-  return authBaseUrl ? `${authBaseUrl}${path}` : path
-}
-
-async function readErrorMessage(res: Response): Promise<string> {
-  try {
-    const data: unknown = await res.json()
-    if (isRecord(data) && typeof data.message === 'string' && data.message.length > 0) {
-      return data.message
-    }
-  } catch {
-    /* ignore */
-  }
-  return res.statusText || `HTTP ${res.status}`
-}
-
 function mapUser(value: unknown): User | null {
   if (!isRecord(value)) return null
-  if (typeof value.id !== 'string') return null
-  if (typeof value.name !== 'string') return null
-  if (typeof value.email !== 'string') return null
 
   return {
-    id: value.id,
-    email: value.email,
-    name: value.name,
-    bitrix_id: typeof value.bitrix_id === 'string' ? value.bitrix_id : undefined,
-    ldap: typeof value.ldap === 'string' ? value.ldap : undefined,
-    short_name: typeof value.short_name === 'string' ? value.short_name : undefined,
-    photo: typeof value.photo === 'string' ? value.photo : undefined,
-    publisher: typeof value.publisher === 'string' ? value.publisher : undefined,
+    id: String(value.id),
+    email: String(value.email),
+    name: String(value.name),
+    bitrix_id: value.bitrix_id == null ? undefined : String(value.bitrix_id),
+    ldap: value.ldap == null ? undefined : String(value.ldap),
+    short_name: value.short_name == null ? undefined : String(value.short_name),
+    photo: value.photo == null ? undefined : String(value.photo),
+    publisher: value.publisher == null ? undefined : String(value.publisher),
     roles: Array.isArray(value.roles)
       ? value.roles
           .filter((role): role is Record<string, unknown> => isRecord(role))
           .map((role) => ({
-            _id: typeof role._id === 'string' ? role._id : '',
-            system_name:
-              typeof role.system_name === 'string' ? role.system_name : '',
-            role_name: typeof role.role_name === 'string' ? role.role_name : '',
-            role_title:
-              typeof role.role_title === 'string' ? role.role_title : ''
+            _id: String(role._id),
+            system_name: String(role.system_name),
+            role_name: String(role.role_name),
+            role_title: String(role.role_title)
           }))
       : []
   }
 }
 
 async function fetchJwtToken(): Promise<string | null> {
-  const tokenRes = await fetch(toApiUrl('/api/auth/refresh'), {
-    method: 'GET',
-    credentials: 'include'
+  const response = await dataManager.get({
+    url: '/api/auth/refresh',
+    // указываем scope: 'auth' - так dataManager будет использовать url из VITE_AUTH_BASE_URL(задается на хосте)
+    scope: 'auth',
+    withCredentials: true
   })
-  if (!tokenRes.ok) return null
-
-  const data = (await tokenRes.json()) as unknown
-  if (!isRecord(data) || typeof data.token !== 'string' || data.token.length === 0) {
-    return null
-  }
-  return data.token
+  if (!response.success) return null
+  const body = response.data as Record<string, unknown>
+  if (typeof body.token === 'string') return body.token
+  if (typeof body.access_token === 'string') return body.access_token
+  return null
 }
 
-export function getAccessToken(): string | null {
-  return accessTokenRef.value
-}
-
-export function clearAuthSession() {
+function clearAuthSession() {
   isAuthenticatedRef.value = false
   userRef.value = null
-  accessTokenRef.value = null
+  setAccessToken(null)
 }
 
-export function useCoreAuthSession() {
+function useCoreAuthSession() {
   return {
     user: readonly(userRef),
     isAuthenticated: computed(() => isAuthenticatedRef.value)
   }
 }
 
-export function getAuthStatus(): AuthStatus {
-  return {
-    isAuthenticated: isAuthenticatedRef.value,
-    roles: userRef.value?.roles ?? []
-  }
-}
-
-export async function fetchCurrentUser(): Promise<User | null> {
-  const res = await fetch(toApiUrl('/api/me'), {
-    credentials: 'include'
+async function fetchCurrentUser(): Promise<User | null> {
+  const response = await dataManager.get({
+    url: '/api/me',
+    // указываем scope: 'auth' - так dataManager будет использовать url из VITE_AUTH_BASE_URL(задается на хосте)
+    scope: 'auth',
+    withCredentials: true
   })
-  if (!res.ok) return null
-
-  const data = (await res.json()) as unknown
-  if (!isRecord(data) || !('user' in data)) return null
-  return mapUser(data.user)
+  if (!response.success) return null
+  const body = response.data as Record<string, unknown>
+  if (!('user' in body) || body.user === undefined) return null
+  return mapUser(body.user)
 }
 
-export async function refreshSession(): Promise<boolean> {
+async function refreshSession(): Promise<boolean> {
   try {
     const currentUser = await fetchCurrentUser()
     if (!currentUser) {
@@ -142,7 +109,7 @@ export async function refreshSession(): Promise<boolean> {
     }
 
     userRef.value = currentUser
-    accessTokenRef.value = await fetchJwtToken()
+    setAccessToken(await fetchJwtToken())
     isAuthenticatedRef.value = true
     return true
   } catch {
@@ -154,16 +121,22 @@ export async function refreshSession(): Promise<boolean> {
 export function useAuth() {
   const sessionStore = useCoreAuthSession()
 
-  async function login(credentials: { email: string; password: string }) {
-    const res = await fetch(toApiUrl('/api/auth/login'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(credentials)
+  async function login(credentials: {
+    email: string
+    password: string
+    rememberMe?: boolean
+  }) {
+    const response = await dataManager.post({
+      url: '/api/auth/login',
+      data: credentials,
+      // указываем scope: 'auth' - так dataManager будет использовать url из VITE_AUTH_BASE_URL(задается на хосте)
+      scope: 'auth',
+      withCredentials: true,
+      headers: { 'Content-Type': 'application/json' }
     })
 
-    if (!res.ok) {
-      throw new Error(await readErrorMessage(res))
+    if (!response.success) {
+      throw new Error(response.errMsg || 'Login failed')
     }
 
     const refreshed = await refreshSession()
@@ -178,9 +151,11 @@ export function useAuth() {
 
   async function logout() {
     try {
-      await fetch(toApiUrl('/api/auth/logout'), {
-        method: 'POST',
-        credentials: 'include'
+      await dataManager.post({
+        url: '/api/auth/logout',
+        // указываем scope: 'auth' - так dataManager будет использовать url из VITE_AUTH_BASE_URL(задается на хосте)
+        scope: 'auth',
+        withCredentials: true
       })
     } catch {
       /* ignore */

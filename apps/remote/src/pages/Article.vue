@@ -2,6 +2,7 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTitle } from '@vueuse/core'
+import dataManager from 'core/api'
 import { useHostSnackbar } from '@/composables/useHostSnackbar'
 
 type ArticleSummary = {
@@ -26,12 +27,12 @@ useTitle(title.value)
 
 async function fetchArticle(id: string) {
   loading.value = true
-  const response = await dataManager.get(`/api/articles/${id}`)
+  const response = await dataManager.get<ArticleDetail>(`/remote/articles/${id}`)
 
   if (response.success) {
     article.value = response.data
   } else {
-    showError(`Не удалось загрузить статью\n${response.errMsg}`)
+    showError(`Не удалось загрузить статью\n${response.errMsg ?? ''}`)
   }
 
   loading.value = false
@@ -45,10 +46,10 @@ onMounted(async () => {
 
 <template>
   <v-card :loading="loading">
-    <p class="text-label-small text-medium-emphasis mb-1">Статья № {{ id }}</p>
-    <h2 class="text-headline-medium mb-4">{{ title }}</h2>
-    <p class="text-body-1 text-medium-emphasis" style="max-width: 72ch">
+    <v-card-title>{{ title }}</v-card-title>
+    <v-card-subtitle>Статья № {{ id }}</v-card-subtitle>
+    <v-card-text>
       {{ body }}
-    </p>
+    </v-card-text>
   </v-card>
 </template>

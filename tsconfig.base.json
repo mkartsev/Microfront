@@ -12,11 +12,10 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@apps/*": ["apps/*/src"],
-      "@packages/*": ["packages/*", "packages/*/src"],
-      "packages/*": ["packages/*"]
+      "@apps/*": ["./apps/*/src"],
+      "@packages/*": ["./packages/*", "./packages/*/src"],
+      "packages/*": ["./packages/*"]
     }
   }
 }

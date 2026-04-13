@@ -17,6 +17,6 @@
     "@types/express": "5",
     "@types/node": "^22.18.11",
     "tsx": "^4.19.3",
-    "typescript": "^6.0.2"
+    "typescript": "6.0.2"
   }
 }
