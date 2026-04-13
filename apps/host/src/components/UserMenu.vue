@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from 'core/auth'
+
+import ThemeSwitcher from './ThemeSwitcher.vue'
+
+const auth = useAuth()
+const user = computed(() => auth.user.value)
+const router = useRouter()
+
+async function handleLogout() {
+  await auth.logout()
+  await router.replace({ name: 'login' })
+}
+</script>
+
+<template>
+  <v-menu location="bottom end" :close-on-content-click="false">
+    <template #activator="{ props: activatorProps }">
+      <v-btn
+        v-bind="activatorProps"
+        variant="text"
+        color="primary"
+        rounded="pill"
+        height="44"
+        class="py-2 px-3"
+      >
+        <template #prepend>
+          <v-avatar :image="user?.photo" size="32" />
+        </template>
+        {{ user?.short_name ?? 'Гость' }}
+      </v-btn>
+    </template>
+
+    <v-list min-width="260" density="compact" prepend-gap="12" slim nav>
+      <v-list-item
+        :title="user?.name ?? 'Гость'"
+        :subtitle="user?.email"
+        two-line
+        :prepend-avatar="user?.photo"
+      />
+
+      <v-divider class="my-2" />
+
+      <v-list-item title="Тема">
+        <ThemeSwitcher class="mt-2" />
+      </v-list-item>
+
+      <v-divider class="my-2" />
+
+      <v-list-item
+        title="Выйти"
+        prepend-icon="logout"
+        @click="handleLogout"
+      />
+    </v-list>
+  </v-menu>
+</template>

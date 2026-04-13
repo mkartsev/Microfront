@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.app.json",
+  "include": ["index.ts", "vuetify.ts", "src/**/*", "src/**/*.vue"]
+}

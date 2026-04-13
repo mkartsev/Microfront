@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "mf": {
+      "source": "module-federation/core",
+      "sourceType": "github",
+      "computedHash": "7b3557f5a15edd3428144c71d946a8b32fd4c16edf43c58d68cf86b2e8b89ed1"
+    }
+  }
+}

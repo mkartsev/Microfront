@@ -1,0 +1,98 @@
+@use 'vuetify/settings' with (
+  $button-text-transform: none,
+  $body-font-family: ('Nunito Sans', 'Roboto', sans-serif),
+  $heading-font-family: ('Nunito Sans', 'Roboto', sans-serif),
+  $typography: (
+    'display-large': (
+      'size': 2.125rem,
+      'weight': 700,
+      'line-height': 1.15,
+      'font-family': inherit
+    ),
+    'display-medium': (
+      'size': 1.5rem,
+      'weight': 700,
+      'line-height': 1.2,
+      'font-family': inherit
+    ),
+    'display-small': (
+      'size': 1.25rem,
+      'weight': 700,
+      'line-height': 1.25,
+      'font-family': inherit
+    ),
+    'headline-large': (
+      'size': 1.5rem,
+      'weight': 700,
+      'line-height': 1.25,
+      'font-family': inherit
+    ),
+    'headline-medium': (
+      'size': 1.25rem,
+      'weight': 700,
+      'line-height': 1.3,
+      'font-family': inherit
+    ),
+    'headline-small': (
+      'size': 1rem,
+      'weight': 600,
+      'line-height': 1.4,
+      'font-family': inherit
+    ),
+    'title-large': (
+      'size': 1rem,
+      'weight': 600,
+      'line-height': 1.5,
+      'font-family': inherit
+    ),
+    'title-medium': (
+      'size': 0.875rem,
+      'weight': 500,
+      'line-height': 1.4,
+      'font-family': inherit
+    ),
+    'title-small': (
+      'size': 0.75rem,
+      'weight': 500,
+      'line-height': 1.35,
+      'font-family': inherit
+    ),
+    'body-large': (
+      'size': 1rem,
+      'weight': 400,
+      'line-height': 1.5,
+      'font-family': inherit
+    ),
+    'body-medium': (
+      'size': 0.875rem,
+      'weight': 400,
+      'line-height': 1.45,
+      'font-family': inherit
+    ),
+    'body-small': (
+      'size': 0.75rem,
+      'weight': 400,
+      'line-height': 1.4,
+      'font-family': inherit
+    ),
+    'label-large': (
+      'size': 0.875rem,
+      'weight': 500,
+      'line-height': 1.3,
+      'font-family': inherit
+    ),
+    'label-medium': (
+      'size': 0.75rem,
+      'weight': 500,
+      'line-height': 1.3,
+      'font-family': inherit
+    ),
+    'label-small': (
+      'size': 0.75rem,
+      'weight': 500,
+      'line-height': 1.3,
+      'font-family': inherit,
+      'text-transform': uppercase
+    )
+  )
+);

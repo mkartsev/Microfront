@@ -1,0 +1,7 @@
+:root {
+  --test: red;
+}
+
+.test-class {
+  color: red;
+}

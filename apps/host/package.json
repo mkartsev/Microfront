@@ -1,0 +1,33 @@
+{
+  "name": "host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3000 --mode dev",
+    "build": "yarn check-types && vite build --mode production",
+    "build:dev": "yarn check-types && vite build --mode dev",
+    "build:stage": "yarn check-types && vite build --mode stage",
+    "preview": "vite preview",
+    "check-types": "yarn run -T vue-tsc --noEmit -p tsconfig.app.json --composite false",
+    "lint": "eslint . --fix"
+  },
+  "dependencies": {
+    "@module-federation/runtime": "^2.0.1",
+    "@vueuse/core": "^14.2.1",
+    "core": "workspace:*",
+    "pinia": "^3.0.4",
+    "ui": "workspace:*",
+    "vue": "^3.5.30",
+    "vue-router": "5.0.4",
+    "vuetify": "^4.0.0"
+  },
+  "devDependencies": {
+    "@module-federation/vite": "1.13.2",
+    "@types/node": "^22.18.11",
+    "@vitejs/plugin-vue": "^6.0.5",
+    "sass-embedded": "^1.93.2",
+    "vite": "^8.0.2",
+    "vite-plugin-vuetify": "^2.1.2"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./api": "./api/index.ts",
+    "./auth": "./auth/index.ts",
+    "./remotes": "./remotes/index.ts",
+    "./navigation": "./navigation/index.ts",
+    "./plugins/federation-vue": "./plugins/federation-vue.ts",
+    "./package.json": "./package.json",
+    "./types": "./types/index.ts"
+  },
+  "dependencies": {
+    "axios": "^1.13.0",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.0",
+    "vue-router": "5.0.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.5"
+  }
+}
